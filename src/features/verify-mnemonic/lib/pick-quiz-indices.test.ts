@@ -29,4 +29,17 @@ describe('pickQuizIndices', () => {
   it('rejects asking for more words than exist', () => {
     expect(() => pickQuizIndices(2, 3, secureRandomInt)).toThrow(RangeError);
   });
+
+  it('never picks an excluded position', () => {
+    const excluded = [2, 3, 7];
+    for (let run = 0; run < 200; run += 1) {
+      const picked = pickQuizIndices(12, 3, secureRandomInt, excluded);
+      expect(picked.some((index) => excluded.includes(index))).toBe(false);
+    }
+    expect(pickQuizIndices(12, 3, () => 0, [0, 1, 2])).toEqual([3, 4, 5]);
+  });
+
+  it('rejects an exclusion that leaves too few positions', () => {
+    expect(() => pickQuizIndices(4, 3, secureRandomInt, [0, 1])).toThrow(RangeError);
+  });
 });

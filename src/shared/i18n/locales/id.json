@@ -30,11 +30,13 @@
     },
     "verify": {
       "title": "Periksa cadangan kamu",
-      "subtitle": "Masukkan kata-kata ini dari frasa pemulihan kamu.",
+      "subtitle": "Ketuk kata-kata dari frasa pemulihan kamu sesuai nomor yang diminta.",
       "wordLabel": "Kata ke-{{number}}",
       "submit": "Verifikasi",
-      "incorrect": "Kata tidak cocok. Periksa catatan kamu.",
-      "correct": "Benar"
+      "incorrect": "Kata-kata tidak cocok. Periksa catatan kamu, lalu coba kata-kata baru ini.",
+      "correct": "Benar",
+      "emptySlot": "Kosong",
+      "clearHint": "Mengembalikan kata ke daftar"
     },
     "import": {
       "title": "Impor dompet",
