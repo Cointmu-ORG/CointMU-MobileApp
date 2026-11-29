@@ -231,15 +231,22 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      # Before the download: checkout empties the workspace. Full history
+      # and tags, so the notes can find the previous v* tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           merge-multiple: true
 
-      # Categories come from .github/release.yml, as on desktop.
+      # Same format as desktop (CointMU-App scripts/release-notes.js):
+      # conventional commits grouped by category, headed by the version and
+      # its codename. Plain Node built-ins and git, so no npm ci.
       - name: Release notes
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            -f tag_name="$GITHUB_REF_NAME" --jq .body > release-notes.md
+          node scripts/release-notes.js "$GITHUB_REF_NAME" > release-notes.md
           cat build-notes.md >> release-notes.md
 
       # Published at once: the release is public as soon as this step ends.
