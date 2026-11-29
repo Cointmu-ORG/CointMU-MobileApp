@@ -30,11 +30,13 @@
     },
     "verify": {
       "title": "Check your backup",
-      "subtitle": "Enter these words from your recovery phrase.",
+      "subtitle": "Tap the words from your recovery phrase in the order asked.",
       "wordLabel": "Word #{{number}}",
       "submit": "Verify",
-      "incorrect": "That word doesn't match. Check what you wrote down.",
-      "correct": "Correct"
+      "incorrect": "Those words don't match. Check what you wrote down, then try these new ones.",
+      "correct": "Correct",
+      "emptySlot": "Empty",
+      "clearHint": "Puts the word back in the list"
     },
     "import": {
       "title": "Import a wallet",

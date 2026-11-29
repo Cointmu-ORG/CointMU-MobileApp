@@ -30,10 +30,13 @@ const state = () => useWalletStore.getState();
 let firstId = '';
 
 async function answerQuiz(words: readonly string[]) {
-  const fields = await screen.findAllByLabelText(/^Word #\d+$/);
-  for (const field of fields) {
-    const wordNumber = Number(/\d+/.exec(field.props.accessibilityLabel as string)?.[0]);
-    await fireEvent.changeText(field, words[wordNumber - 1]);
+  // Tap the asked words slot by slot. An answer word may repeat in the pool.
+  const slots = await screen.findAllByLabelText(/^Word #\d+$/);
+  for (const slot of slots) {
+    const wordNumber = Number(/\d+/.exec(slot.props.accessibilityLabel as string)?.[0]);
+    const chip = screen.getAllByRole('button', { name: words[wordNumber - 1] })[0];
+    if (!chip) throw new Error(`No chip for word #${wordNumber}`);
+    await fireEvent.press(chip);
   }
   await fireEvent.press(screen.getByRole('button', { name: 'Verify' }));
 }
