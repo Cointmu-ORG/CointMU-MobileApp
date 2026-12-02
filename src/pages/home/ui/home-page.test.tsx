@@ -6,7 +6,7 @@ import { useAccountBalancesStore } from '@/entities/account';
 import { storeNewPin, useSessionStore } from '@/entities/auth';
 import { useHistoryStore, useTxStore } from '@/entities/transaction';
 import { useWalletStore } from '@/entities/wallet';
-import { ROUTES } from '@/shared/config';
+import { env, ROUTES } from '@/shared/config';
 import { i18n } from '@/shared/i18n';
 import { DEFAULT_APPEARANCE, useAppearanceStore } from '@/shared/model';
 
@@ -96,6 +96,9 @@ beforeEach(async () => {
   useAppearanceStore.setState({ ...DEFAULT_APPEARANCE, hasHydrated: true });
 });
 
+// Undoes jest.replaceProperty on the staking flag after each test.
+afterEach(() => jest.restoreAllMocks());
+
 describe('Home', () => {
   it('shows every account of every wallet as a card, then an Add card', async () => {
     await openHome();
@@ -126,6 +129,22 @@ describe('Home', () => {
     await waitFor(() => expect(app.getPathname()).toBe(ROUTES.send));
     // The send form opens with the source selector on the default account.
     expect(await screen.findByRole('button', { name: /^From Account 1/ })).toBeOnTheScreen();
+  });
+
+  it('shows no staking card while the staking flag is off (D-99)', async () => {
+    await openHome();
+    expect(screen.queryByRole('button', { name: 'Stake CMU' })).toBeNull();
+    expect(screen.queryByText('Unclaimed rewards')).toBeNull();
+  });
+
+  it('shows the staking card with N/A and opens the pool step when the flag is on', async () => {
+    jest.replaceProperty(env, 'isStakingEnabled', true);
+    const app = await openHome();
+    expect(screen.getByText('Unclaimed rewards')).toBeOnTheScreen();
+    expect(screen.getAllByText('N/A')).toHaveLength(2);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Stake CMU' }));
+    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stake));
   });
 
   it('lists the newest activity of all accounts, naming the account, with a way to the rest', async () => {

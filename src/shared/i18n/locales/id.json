@@ -141,6 +141,13 @@
     "cards": {
       "add": "Tambah akun atau dompet",
       "position": "Kartu {{current}} dari {{total}}"
+    },
+    "stake": {
+      "title": "Staking",
+      "body": "Delegasikan CMU ke pool dan dapatkan reward. Di ponsel kamu hanya bisa mendelegasikan.",
+      "staked": "Di-stake",
+      "rewards": "Reward belum diklaim",
+      "action": "Stake CMU"
     }
   },
   "history": {
@@ -879,6 +886,41 @@
       "discardBody": "Nama, warna, dan ikon yang kamu pilih belum disimpan.",
       "keepEditing": "Lanjut mengedit",
       "discard": "Buang"
+    }
+  },
+  "stake": {
+    "title": "Pilih pool",
+    "notAvailable": "N/A",
+    "fields": {
+      "from": "Dari",
+      "pool": "Pool",
+      "amount": "Jumlah",
+      "minimum": "Stake minimum",
+      "commission": "Komisi pool",
+      "estimatedRewards": "Perkiraan reward",
+      "activation": "Waktu aktivasi",
+      "fee": "Biaya jaringan"
+    },
+    "pools": {
+      "delegateOnly": "Di ponsel kamu hanya bisa mendelegasikan ke pool. Untuk menjalankan validator sendiri, pakai aplikasi desktop.",
+      "emptyTitle": "Belum ada pool",
+      "emptyBody": "Pool akan muncul di sini saat staking dibuka di jaringan CointMU."
+    },
+    "amount": {
+      "title": "Jumlah",
+      "label": "Jumlah ({{symbol}})",
+      "available": "Tersedia: {{amount}}"
+    },
+    "review": {
+      "title": "Tinjau",
+      "confirm": "Konfirmasi dan stake",
+      "exitNote": "{{symbol}} kamu tetap milikmu. Unstake melewati antrean keluar dulu (waktu tunggu: {{wait}})."
+    },
+    "unavailable": {
+      "title": "Staking belum tersedia",
+      "body": "Staking dibuka saat jaringan CointMU pindah ke proof of stake. Layar ini hanya pratinjau alurnya.",
+      "nothingSent": "Tidak ada yang ditandatangani atau dikirim, dan CMU kamu tidak berpindah.",
+      "home": "Kembali ke Beranda"
     }
   }
 }

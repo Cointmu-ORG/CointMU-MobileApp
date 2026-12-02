@@ -33,6 +33,10 @@ initErrorReporting();
 const SUB_SCREENS = [
   { name: 'send/index', titleKey: 'send.title' },
   { name: 'send/review', titleKey: 'send.review.title' },
+  { name: 'stake/index', titleKey: 'stake.title' },
+  { name: 'stake/amount', titleKey: 'stake.amount.title' },
+  { name: 'stake/review', titleKey: 'stake.review.title' },
+  { name: 'stake/unavailable', titleKey: 'home.stake.title' },
   { name: 'receive', titleKey: 'receive.title' },
   { name: 'scan', titleKey: 'scan.title' },
   { name: 'appearance', titleKey: 'settings.appearance.title' },

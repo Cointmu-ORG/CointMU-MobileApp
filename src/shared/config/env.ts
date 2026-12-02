@@ -10,6 +10,11 @@ export type Env = {
    * reporting validates it, and a bad value must switch reporting off, never stop the app.
    */
   readonly glitchtipDsn: string | null;
+  /**
+   * Staking screens (D-99). Off unless EXPO_PUBLIC_FEATURE_STAKING is exactly `true`; set it only
+   * in a local .env for design review. Never set in .env.example, CI or the release workflow.
+   */
+  readonly isStakingEnabled: boolean;
 };
 
 type EnvSource = Readonly<Record<string, string | undefined>>;
@@ -85,6 +90,7 @@ export function readEnv(source: EnvSource): Env {
     chainId,
     explorerUrl: parseExplorerUrl(source.EXPO_PUBLIC_EXPLORER_URL),
     glitchtipDsn: source.EXPO_PUBLIC_GLITCHTIP_DSN?.trim() || null,
+    isStakingEnabled: source.EXPO_PUBLIC_FEATURE_STAKING?.trim() === 'true',
   };
 }
 
@@ -106,4 +112,5 @@ export const env: Env = readEnv({
   EXPO_PUBLIC_CHAIN_ID: process.env.EXPO_PUBLIC_CHAIN_ID,
   EXPO_PUBLIC_EXPLORER_URL: process.env.EXPO_PUBLIC_EXPLORER_URL,
   EXPO_PUBLIC_GLITCHTIP_DSN: process.env.EXPO_PUBLIC_GLITCHTIP_DSN,
+  EXPO_PUBLIC_FEATURE_STAKING: process.env.EXPO_PUBLIC_FEATURE_STAKING,
 });

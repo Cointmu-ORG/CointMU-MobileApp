@@ -7,6 +7,8 @@ process.env.EXPO_PUBLIC_RPC_URLS = 'http://rpc.test.invalid,https://rpc2.test.in
 process.env.EXPO_PUBLIC_CHAIN_ID = '1912';
 // Tests never report anywhere: no DSN (a developer's .env may hold one), and the SDK is a stub.
 delete process.env.EXPO_PUBLIC_GLITCHTIP_DSN;
+// Staking is off by default (D-99); a test that needs it turns it on itself.
+delete process.env.EXPO_PUBLIC_FEATURE_STAKING;
 
 jest.mock('@sentry/react-native', () => ({
   init: jest.fn(),

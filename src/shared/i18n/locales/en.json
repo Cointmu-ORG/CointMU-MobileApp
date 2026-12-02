@@ -141,6 +141,13 @@
     "cards": {
       "add": "Add an account or wallet",
       "position": "Card {{current}} of {{total}}"
+    },
+    "stake": {
+      "title": "Staking",
+      "body": "Delegate CMU to a pool and earn rewards. On a phone you can only delegate.",
+      "staked": "Staked",
+      "rewards": "Unclaimed rewards",
+      "action": "Stake CMU"
     }
   },
   "history": {
@@ -879,6 +886,41 @@
       "discardBody": "The name, color and icon you picked are not saved yet.",
       "keepEditing": "Keep editing",
       "discard": "Discard"
+    }
+  },
+  "stake": {
+    "title": "Choose a pool",
+    "notAvailable": "N/A",
+    "fields": {
+      "from": "From",
+      "pool": "Pool",
+      "amount": "Amount",
+      "minimum": "Minimum stake",
+      "commission": "Pool commission",
+      "estimatedRewards": "Estimated rewards",
+      "activation": "Activation time",
+      "fee": "Network fee"
+    },
+    "pools": {
+      "delegateOnly": "On a phone you can only delegate to a pool. To run your own validator, use the desktop app.",
+      "emptyTitle": "No pools yet",
+      "emptyBody": "Pools appear here when staking opens on the CointMU network."
+    },
+    "amount": {
+      "title": "Amount",
+      "label": "Amount ({{symbol}})",
+      "available": "Available: {{amount}}"
+    },
+    "review": {
+      "title": "Review",
+      "confirm": "Confirm and stake",
+      "exitNote": "Your {{symbol}} stays yours. Unstaking goes through an exit queue first (wait time: {{wait}})."
+    },
+    "unavailable": {
+      "title": "Staking isn't available yet",
+      "body": "Staking opens when the CointMU network moves to proof of stake. This screen previews the flow.",
+      "nothingSent": "Nothing was signed or sent, and your CMU has not moved.",
+      "home": "Back to Home"
     }
   }
 }
