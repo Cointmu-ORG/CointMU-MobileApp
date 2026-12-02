@@ -68,6 +68,7 @@ banner in Cointmu-ORG/CointMU-App#175; mobile follows its feed rules so every cl
 ### Feed (`entities/announcement/lib`, pure)
 
 This is ported from desktop `announcementFeed.ts`, without Node APIs:
+
 - `verifyFeed(body, signer, nowMs)`: checks the envelope and the signature, then feed version 1. It rejects
   a feed issued more than 24 h ago (`stale`) or more than 10 min ahead (`future`).
 - `parseFeedItem`: drops a malformed item and keeps the rest. A link that is not under an official prefix is
