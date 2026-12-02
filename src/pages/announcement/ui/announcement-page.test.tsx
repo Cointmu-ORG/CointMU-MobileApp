@@ -32,7 +32,12 @@ beforeEach(async () => {
   await i18n.changeLanguage('en');
   mockId = 'a1';
   refresh = jest.fn(async () => undefined);
-  useAnnouncementStore.setState({ items: [ITEM], hasRefreshed: true, refresh });
+  useAnnouncementStore.setState({
+    items: [ITEM],
+    hasRefreshed: true,
+    lastRejectReason: null,
+    refresh,
+  });
 });
 
 describe('AnnouncementPage', () => {
@@ -70,5 +75,17 @@ describe('AnnouncementPage', () => {
     await act(async () => finish());
 
     expect(screen.getByText('This announcement is no longer available.')).toBeOnTheScreen();
+  });
+
+  it('asks to check the device time when the feed was refused for its clock', async () => {
+    mockId = 'missing';
+    refresh.mockImplementation(async () => {
+      useAnnouncementStore.setState({ lastRejectReason: 'future' });
+    });
+    await render(<AnnouncementPage />);
+
+    expect(
+      await screen.findByText("Couldn't verify announcements. Check your phone's date and time."),
+    ).toBeOnTheScreen();
   });
 });

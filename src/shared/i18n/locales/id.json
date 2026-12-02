@@ -945,6 +945,7 @@
       "body": "Muvo akan memberi tahu tentang pembaruan, pemeliharaan, dan peringatan. Hanya token notifikasi yang dikirim, tidak pernah data dompet.",
       "enable": "Aktifkan",
       "later": "Nanti saja"
-    }
+    },
+    "checkClock": "Pengumuman tidak dapat diverifikasi. Periksa tanggal dan jam di ponsel Anda."
   }
 }

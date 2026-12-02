@@ -945,6 +945,7 @@
       "body": "Muvo will tell you about updates, maintenance and warnings. Only a notification token is sent, never wallet data.",
       "enable": "Turn on",
       "later": "Not now"
-    }
+    },
+    "checkClock": "Couldn't verify announcements. Check your phone's date and time."
   }
 }

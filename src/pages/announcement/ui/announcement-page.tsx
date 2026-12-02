@@ -54,6 +54,9 @@ export function AnnouncementPage() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const announcement = useAnnouncementStore((state) => state.items.find((item) => item.id === id));
+  const rejectReason = useAnnouncementStore((state) => state.lastRejectReason);
+  // A phone clock far off makes every feed look forged or old; say so instead of "gone".
+  const isClockProblem = rejectReason === 'future' || rejectReason === 'stale';
   const [refreshedId, setRefreshedId] = useState<string | null>(null);
   const isLoading = refreshedId !== id;
 
@@ -79,7 +82,9 @@ export function AnnouncementPage() {
           <Text tone="secondary">{t('announcement.loading')}</Text>
         </View>
       ) : (
-        <Text tone="secondary">{t('announcement.unavailable')}</Text>
+        <Text tone="secondary">
+          {t(isClockProblem ? 'announcement.checkClock' : 'announcement.unavailable')}
+        </Text>
       )}
     </FormScreen>
   );
