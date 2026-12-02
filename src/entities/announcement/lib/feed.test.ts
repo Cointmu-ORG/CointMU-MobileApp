@@ -1,13 +1,6 @@
 import { Wallet } from 'ethers';
 
-import {
-  AnnouncementType,
-  FeedRejectedError,
-  FeedRejectReason,
-  selectVisible,
-  verifyFeed,
-  type Announcement,
-} from './feed';
+import { FeedRejectedError, selectVisible, verifyFeed, type Announcement } from './feed';
 
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
@@ -53,7 +46,7 @@ describe('verifyFeed', () => {
     expect(items).toEqual([
       {
         id: 'a1',
-        type: AnnouncementType.INFO,
+        type: 'info',
         title: 'Node upgrade',
         message: 'Nodes restart tonight.',
         platforms: ['mobile', 'desktop'],
@@ -72,41 +65,33 @@ describe('verifyFeed', () => {
       ...(await signed([rawItem()], {}, Wallet.createRandom())),
       signer: signer.address,
     };
-    expect(reasonOf(() => verifyFeed(body, signer.address, NOW))).toBe(
-      FeedRejectReason.BAD_SIGNATURE,
-    );
+    expect(reasonOf(() => verifyFeed(body, signer.address, NOW))).toBe('bad_signature');
   });
 
   it('rejects a payload changed after signing', async () => {
     const body = await signed([rawItem()]);
     const tampered = { ...body, payload: body.payload.replace('Node upgrade', 'Send CMU now') };
-    expect(reasonOf(() => verifyFeed(tampered, signer.address, NOW))).toBe(
-      FeedRejectReason.BAD_SIGNATURE,
-    );
+    expect(reasonOf(() => verifyFeed(tampered, signer.address, NOW))).toBe('bad_signature');
   });
 
   it('rejects a missing envelope, a malformed signature and a payload that is not a feed', async () => {
-    expect(reasonOf(() => verifyFeed(null, signer.address, NOW))).toBe(
-      FeedRejectReason.BAD_ENVELOPE,
-    );
+    expect(reasonOf(() => verifyFeed(null, signer.address, NOW))).toBe('bad_envelope');
     const body = await signed([rawItem()]);
     expect(reasonOf(() => verifyFeed({ ...body, signature: '0x12' }, signer.address, NOW))).toBe(
-      FeedRejectReason.BAD_SIGNATURE,
+      'bad_signature',
     );
     const text = 'not json';
     const notJson = { payload: text, signature: await signer.signMessage(text) };
-    expect(reasonOf(() => verifyFeed(notJson, signer.address, NOW))).toBe(
-      FeedRejectReason.BAD_PAYLOAD,
-    );
+    expect(reasonOf(() => verifyFeed(notJson, signer.address, NOW))).toBe('bad_payload');
     const v2 = await signed([rawItem()], { version: 2 });
-    expect(reasonOf(() => verifyFeed(v2, signer.address, NOW))).toBe(FeedRejectReason.BAD_PAYLOAD);
+    expect(reasonOf(() => verifyFeed(v2, signer.address, NOW))).toBe('bad_payload');
   });
 
   it('rejects a feed issued more than 24 hours ago or more than 10 minutes ahead', async () => {
     const old = await signed([], { issuedAt: new Date(NOW - 25 * HOUR_MS).toISOString() });
-    expect(reasonOf(() => verifyFeed(old, signer.address, NOW))).toBe(FeedRejectReason.STALE);
+    expect(reasonOf(() => verifyFeed(old, signer.address, NOW))).toBe('stale');
     const ahead = await signed([], { issuedAt: new Date(NOW + 11 * MINUTE_MS).toISOString() });
-    expect(reasonOf(() => verifyFeed(ahead, signer.address, NOW))).toBe(FeedRejectReason.FUTURE);
+    expect(reasonOf(() => verifyFeed(ahead, signer.address, NOW))).toBe('future');
     const skewed = await signed([], { issuedAt: new Date(NOW + 9 * MINUTE_MS).toISOString() });
     expect(verifyFeed(skewed, signer.address, NOW)).toEqual([]);
   });
@@ -143,7 +128,7 @@ describe('verifyFeed', () => {
 function item(overrides: Partial<Announcement>): Announcement {
   return {
     id: 'x',
-    type: AnnouncementType.INFO,
+    type: 'info',
     title: 't',
     message: 'm',
     platforms: ['mobile'],
@@ -183,7 +168,7 @@ describe('selectVisible', () => {
   it('hides dismissed items, except warnings', () => {
     const items = [
       item({ id: 'info' }),
-      item({ id: 'warn', type: AnnouncementType.WARNING, isDismissible: false }),
+      item({ id: 'warn', type: 'warning', isDismissible: false }),
     ];
     const dismissedIds = new Set(['info', 'warn']);
     expect(ids(selectVisible(items, { ...context, dismissedIds }))).toEqual(['warn']);
@@ -191,11 +176,11 @@ describe('selectVisible', () => {
 
   it('orders warning, maintenance, update, info, then the newest start first', () => {
     const items = [
-      item({ id: 'info', type: AnnouncementType.INFO }),
-      item({ id: 'update', type: AnnouncementType.UPDATE }),
-      item({ id: 'maint-old', type: AnnouncementType.MAINTENANCE, startAtMs: NOW - 2 * HOUR_MS }),
-      item({ id: 'maint-new', type: AnnouncementType.MAINTENANCE }),
-      item({ id: 'warn', type: AnnouncementType.WARNING, isDismissible: false }),
+      item({ id: 'info', type: 'info' }),
+      item({ id: 'update', type: 'update' }),
+      item({ id: 'maint-old', type: 'maintenance', startAtMs: NOW - 2 * HOUR_MS }),
+      item({ id: 'maint-new', type: 'maintenance' }),
+      item({ id: 'warn', type: 'warning', isDismissible: false }),
     ];
     expect(ids(selectVisible(items, context))).toEqual([
       'warn',

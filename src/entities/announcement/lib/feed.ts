@@ -8,13 +8,8 @@ import { compareVersions, isVersion } from './version';
  * personal_sign, so it is verified before it is parsed. Same rules as the desktop app.
  */
 
-export const AnnouncementType = {
-  INFO: 'info',
-  UPDATE: 'update',
-  MAINTENANCE: 'maintenance',
-  WARNING: 'warning',
-} as const;
-export type AnnouncementType = (typeof AnnouncementType)[keyof typeof AnnouncementType];
+export const ANNOUNCEMENT_TYPES = ['info', 'update', 'maintenance', 'warning'] as const;
+export type AnnouncementType = (typeof ANNOUNCEMENT_TYPES)[number];
 
 /** Banner order: the most urgent first. */
 const TYPE_RANK: Readonly<Record<AnnouncementType, number>> = {
@@ -37,17 +32,11 @@ const OFFICIAL_LINK_PREFIXES: readonly string[] = [
   'https://docs.cointmu.net/',
   'https://github.com/Cointmu-ORG/',
 ];
-const TYPES: ReadonlySet<string> = new Set(Object.values(AnnouncementType));
+const TYPES: ReadonlySet<string> = new Set(ANNOUNCEMENT_TYPES);
 
 /** Why a whole feed was rejected; also the reason code that is logged. */
-export const FeedRejectReason = {
-  BAD_ENVELOPE: 'bad_envelope',
-  BAD_SIGNATURE: 'bad_signature',
-  BAD_PAYLOAD: 'bad_payload',
-  STALE: 'stale',
-  FUTURE: 'future',
-} as const;
-export type FeedRejectReason = (typeof FeedRejectReason)[keyof typeof FeedRejectReason];
+export type FeedRejectReason =
+  'bad_envelope' | 'bad_signature' | 'bad_payload' | 'stale' | 'future';
 
 export class FeedRejectedError extends Error {
   constructor(
@@ -154,7 +143,7 @@ function parseFeedItem(raw: unknown): Announcement | null {
     endAtMs,
     link: typeof link === 'string' && isOfficialLink(link) ? link : null,
     // Spec: a warning can never be dismissed, whatever the feed says.
-    isDismissible: dismissible && announcementType !== AnnouncementType.WARNING,
+    isDismissible: dismissible && announcementType !== 'warning',
   };
 }
 
@@ -163,21 +152,21 @@ function parsePayload(payload: string, nowMs: number): Announcement[] {
   try {
     parsed = JSON.parse(payload);
   } catch {
-    throw new FeedRejectedError(FeedRejectReason.BAD_PAYLOAD, 'not JSON');
+    throw new FeedRejectedError('bad_payload', 'not JSON');
   }
   const feed = asDict(parsed);
   const issuedAtMs = readTime(feed?.issuedAt);
   if (!feed || feed.version !== FEED_VERSION || !Number.isFinite(issuedAtMs)) {
-    throw new FeedRejectedError(FeedRejectReason.BAD_PAYLOAD, `not a v${FEED_VERSION} feed`);
+    throw new FeedRejectedError('bad_payload', `not a v${FEED_VERSION} feed`);
   }
   if (!Array.isArray(feed.items)) {
-    throw new FeedRejectedError(FeedRejectReason.BAD_PAYLOAD, 'items missing');
+    throw new FeedRejectedError('bad_payload', 'items missing');
   }
   if (nowMs - issuedAtMs > MAX_FEED_AGE_MS) {
-    throw new FeedRejectedError(FeedRejectReason.STALE, `issued at ${String(feed.issuedAt)}`);
+    throw new FeedRejectedError('stale', `issued at ${String(feed.issuedAt)}`);
   }
   if (issuedAtMs - nowMs > MAX_CLOCK_SKEW_MS) {
-    throw new FeedRejectedError(FeedRejectReason.FUTURE, `issued at ${String(feed.issuedAt)}`);
+    throw new FeedRejectedError('future', `issued at ${String(feed.issuedAt)}`);
   }
   return feed.items.map(parseFeedItem).filter((item): item is Announcement => item !== null);
 }
@@ -186,7 +175,7 @@ function recoverSigner(payload: string, signature: string): string {
   try {
     return verifyMessage(payload, signature);
   } catch {
-    throw new FeedRejectedError(FeedRejectReason.BAD_SIGNATURE, 'malformed signature');
+    throw new FeedRejectedError('bad_signature', 'malformed signature');
   }
 }
 
@@ -203,11 +192,11 @@ export function verifyFeed(body: unknown, signer: string, nowMs: number): Announ
   const payload = envelope?.payload;
   const signature = envelope?.signature;
   if (typeof payload !== 'string' || typeof signature !== 'string') {
-    throw new FeedRejectedError(FeedRejectReason.BAD_ENVELOPE, 'payload or signature missing');
+    throw new FeedRejectedError('bad_envelope', 'payload or signature missing');
   }
   const recovered = recoverSigner(payload, signature);
   if (recovered.toLowerCase() !== signer.toLowerCase()) {
-    throw new FeedRejectedError(FeedRejectReason.BAD_SIGNATURE, 'signed by another key');
+    throw new FeedRejectedError('bad_signature', 'signed by another key');
   }
   return parsePayload(payload, nowMs);
 }

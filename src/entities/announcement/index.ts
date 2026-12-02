@@ -1,10 +1,11 @@
 export {
-  AnnouncementType,
+  ANNOUNCEMENT_TYPES,
   FeedRejectedError,
-  FeedRejectReason,
   isOfficialLink,
   selectVisible,
   verifyFeed,
   type Announcement,
+  type AnnouncementType,
+  type FeedRejectReason,
   type ViewerContext,
 } from './lib/feed';
