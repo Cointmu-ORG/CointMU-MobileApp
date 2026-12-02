@@ -128,6 +128,36 @@ describe('Home', () => {
     expect(await screen.findByRole('button', { name: /^From Account 1/ })).toBeOnTheScreen();
   });
 
+  it('walks the staking flow with N/A for everything not known yet, through the PIN', async () => {
+    const app = await openHome();
+    expect(screen.getAllByText('N/A')).toHaveLength(2);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Stake CMU' }));
+    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stake));
+    expect(await screen.findByText('No pools yet')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stakeAmount));
+    const next = screen.getByRole('button', { name: 'Continue' });
+    expect(next).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Amount (CMU)'), '1.5');
+    await fireEvent.press(next);
+
+    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stakeReview));
+    expect(await screen.findByText('1.5 CMU')).toBeOnTheScreen();
+    expect(screen.getAllByText('N/A')).toHaveLength(5);
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm and stake' }));
+    expect(await screen.findByText('Confirm with your PIN')).toBeOnTheScreen();
+
+    for (const digit of '135790') {
+      await fireEvent.press(await screen.findByRole('button', { name: digit }));
+    }
+    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stakeResult), TIMEOUT);
+    expect(await screen.findByText('Staked!')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.home));
+  });
+
   it('lists the newest activity of all accounts, naming the account, with a way to the rest', async () => {
     const app = await openHome();
     // Received by the second account while the first one is the default account.

@@ -14,6 +14,7 @@ import { AccountCarousel, type AccountRef } from '@/widgets/wallet-grid';
 
 import { HomeHeader } from './home-header';
 import { QuickActions } from './quick-actions';
+import { StakeCard } from './stake-card';
 
 function openAccount(account: AccountRef) {
   // Its screen shows the account in use; the default account stays what it is.
@@ -22,8 +23,8 @@ function openAccount(account: AccountRef) {
 }
 
 /**
- * Home: every account at a glance. A carousel of account cards, Transfer and Scan QR, and the
- * newest activity of all accounts. Pulling down reloads every balance and the activity.
+ * Home: every account at a glance. A carousel of account cards, Transfer and Scan QR, staking, and
+ * the newest activity of all accounts. Pulling down reloads every balance and the activity.
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -62,7 +63,8 @@ export function HomePage() {
         onAdd={() => router.push(ROUTES.walletAdd)}
       />
       <QuickActions enterIndex={1} />
-      <RecentActivity enterIndex={2} onSeeAll={() => router.navigate(ROUTES.history)} />
+      <StakeCard enterIndex={2} />
+      <RecentActivity enterIndex={3} onSeeAll={() => router.navigate(ROUTES.history)} />
     </ScrollScreen>
   );
 }
