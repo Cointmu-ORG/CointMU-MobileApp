@@ -16,3 +16,5 @@ export {
   type AnnouncementPrefs,
   type PushPrompt,
 } from './model/announcement-store';
+export { onNotificationTap, takeLaunchTapId } from './api/push-client';
+export { enablePush, syncPushToken } from './model/enable-push';

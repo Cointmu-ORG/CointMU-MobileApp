@@ -57,7 +57,7 @@ jest.mock('expo-local-authentication', () => ({
 
 // Native notifications are a stub: permission undetermined, no token, no tap (D-102).
 jest.mock('expo-notifications', () => ({
-  AndroidImportance: { DEFAULT: 3, HIGH: 4 },
+  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   setNotificationChannelAsync: jest.fn(async () => null),
   getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', granted: false })),
   requestPermissionsAsync: jest.fn(async () => ({ status: 'denied', granted: false })),
