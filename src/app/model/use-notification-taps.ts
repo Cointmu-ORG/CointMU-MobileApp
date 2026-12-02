@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { onNotificationTap, takeLaunchTapId, useAnnouncementStore } from '@/entities/announcement';
 import { useSessionStore } from '@/entities/auth';
@@ -9,11 +10,34 @@ type PendingOpen = {
   readonly pendingId: string | null;
   readonly isUnlocked: boolean;
   readonly isReady: boolean;
+  /** In the foreground: until then auto-lock has not decided yet whether the app stays unlocked. */
+  readonly isActive: boolean;
 };
 
-/** The announcement to open now: a tapped one, once the app is unlocked and done starting. */
-export function resolvePendingOpen({ pendingId, isUnlocked, isReady }: PendingOpen): string | null {
-  return isUnlocked && isReady ? pendingId : null;
+/** The announcement to open now: a tapped one, once the app is active, unlocked and started. */
+export function resolvePendingOpen({
+  pendingId,
+  isUnlocked,
+  isReady,
+  isActive,
+}: PendingOpen): string | null {
+  return isUnlocked && isReady && isActive ? pendingId : null;
+}
+
+/**
+ * Android delivers a tap before the app reports `active`, and auto-lock locks on `active`. Opening
+ * on the tap would push the screen just before the lock redirect replaces it (review I1), so a tap
+ * waits for `active`; the lock and this update land in the same render.
+ */
+function useIsAppActive(): boolean {
+  const [isActive, setIsActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) =>
+      setIsActive(state === 'active'),
+    );
+    return () => subscription.remove();
+  }, []);
+  return isActive;
 }
 
 /**
@@ -24,6 +48,7 @@ export function resolvePendingOpen({ pendingId, isUnlocked, isReady }: PendingOp
 export function useNotificationTaps(isReady: boolean): void {
   const isUnlocked = useSessionStore((state) => state.isUnlocked);
   const pendingId = useAnnouncementStore((state) => state.pendingOpenId);
+  const isActive = useIsAppActive();
 
   useEffect(() => {
     const { setPendingOpenId } = useAnnouncementStore.getState();
@@ -32,7 +57,7 @@ export function useNotificationTaps(isReady: boolean): void {
     return onNotificationTap(setPendingOpenId);
   }, []);
 
-  const openId = resolvePendingOpen({ pendingId, isUnlocked, isReady });
+  const openId = resolvePendingOpen({ pendingId, isUnlocked, isReady, isActive });
   useEffect(() => {
     if (openId === null) return;
     useAnnouncementStore.getState().setPendingOpenId(null);
