@@ -48,23 +48,35 @@ export async function getPushToken(projectId: string): Promise<string> {
   return (await getExpoPushTokenAsync({ projectId })).data;
 }
 
-function announcementIdOf(response: NotificationResponse | null): string | null {
-  const id: unknown = response?.notification.request.content.data?.announcementId;
+function announcementIdOf(response: NotificationResponse): string | null {
+  const id: unknown = response.notification.request.content.data?.announcementId;
   return typeof id === 'string' && id !== '' ? id : null;
 }
 
-/** Calls back with the announcement id of every tapped notification. @returns Unsubscribe. */
+// Notification ids already acted on in this process: a root remount (Android activity relaunch)
+// or the launch response repeating a listener tap must not open the same announcement twice.
+const handledNotificationIds = new Set<string>();
+
+/** The announcement id of a tap not handled before, marking it handled; otherwise null. */
+function claimTap(response: NotificationResponse | null): string | null {
+  if (response === null) return null;
+  const key = response.notification.request.identifier;
+  if (handledNotificationIds.has(key)) return null;
+  handledNotificationIds.add(key);
+  clearLastNotificationResponse();
+  return announcementIdOf(response);
+}
+
+/** Calls back with the announcement id of every newly tapped notification. @returns Unsubscribe. */
 export function onNotificationTap(callback: (id: string) => void): () => void {
   const subscription = addNotificationResponseReceivedListener((response) => {
-    const id = announcementIdOf(response);
+    const id = claimTap(response);
     if (id !== null) callback(id);
   });
   return () => subscription.remove();
 }
 
-/** The announcement whose notification launched the app, read once and then forgotten. */
+/** The announcement whose notification launched the app, once; null when already handled. */
 export function takeLaunchTapId(): string | null {
-  const id = announcementIdOf(getLastNotificationResponse());
-  if (id !== null) clearLastNotificationResponse();
-  return id;
+  return claimTap(getLastNotificationResponse());
 }
