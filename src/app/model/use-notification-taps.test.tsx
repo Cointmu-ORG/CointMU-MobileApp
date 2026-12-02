@@ -6,9 +6,9 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { useAnnouncementStore } from '@/entities/announcement';
 import { useSessionStore } from '@/entities/auth';
 
-import { useNotificationTaps } from './use-notification-taps';
+import { useNotificationTaps, useOpenPendingAnnouncement } from './use-notification-taps';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, usePathname: () => '/' }));
 
 const notifications = jest.mocked(Notifications);
 const appStateListeners: ((state: AppStateStatus) => void)[] = [];
@@ -46,7 +46,10 @@ afterEach(() => jest.restoreAllMocks());
 
 describe('useNotificationTaps (review I1)', () => {
   it('opens a tap at once while the app is open and unlocked', async () => {
-    await renderHook(() => useNotificationTaps(true));
+    await renderHook(() => {
+      useNotificationTaps();
+      useOpenPendingAnnouncement();
+    });
     await act(async () => tap('a1'));
     expect(router.push).toHaveBeenCalledTimes(1);
     expect(router.push).toHaveBeenCalledWith({
@@ -56,7 +59,10 @@ describe('useNotificationTaps (review I1)', () => {
   });
 
   it('keeps a tap that arrives before the app is active, and waits for unlock when auto-lock fires', async () => {
-    await renderHook(() => useNotificationTaps(true));
+    await renderHook(() => {
+      useNotificationTaps();
+      useOpenPendingAnnouncement();
+    });
     await act(async () => emitAppState('background'));
 
     // Android delivers the tap before the app reports `active`; auto-lock then locks on `active`.

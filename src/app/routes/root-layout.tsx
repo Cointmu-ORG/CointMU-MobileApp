@@ -24,6 +24,7 @@ import { useTxPolling } from '../model/use-tx-polling';
 import { ErrorReportingNoticeGate } from './error-reporting-notice-gate';
 import { useSubScreenHeader } from './header-options';
 import { NavigationBreadcrumbs } from './navigation-breadcrumbs';
+import { PendingAnnouncementOpener } from './pending-announcement-opener';
 import { PrivacyCover } from './privacy-cover';
 import { holdNativeSplash, SplashHandoff } from './splash-handoff';
 
@@ -182,7 +183,7 @@ export function RootLayout() {
   useErrorReporting();
   useTxPolling(isReady && status === 'active');
   useAnnouncementPolling(isReady && status === 'active' && isUnlocked);
-  useNotificationTaps(isReady);
+  useNotificationTaps();
 
   // The native splash stays up until bootstrap is done, so nothing unstyled ever shows.
   if (!isReady) return null;
@@ -193,6 +194,7 @@ export function RootLayout() {
           logs a dev warning on every mount. */}
       {motion === 'reduced' ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
       <RootNavigator />
+      <PendingAnnouncementOpener />
       <NavigationBreadcrumbs />
       <ErrorReportingNoticeGate />
       <PrivacyCover />
