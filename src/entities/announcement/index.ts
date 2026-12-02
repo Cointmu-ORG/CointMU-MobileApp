@@ -9,3 +9,10 @@ export {
   type FeedRejectReason,
   type ViewerContext,
 } from './lib/feed';
+export { fetchWithTimeout } from './api/feed-client';
+export {
+  migrateAnnouncements,
+  useAnnouncementStore,
+  type AnnouncementPrefs,
+  type PushPrompt,
+} from './model/announcement-store';
