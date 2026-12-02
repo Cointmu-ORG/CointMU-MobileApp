@@ -72,7 +72,8 @@ A run that failed before the release step can be re-run. A re-run never replaces
 1. Create a project on expo.dev (`npx eas-cli@latest init` or the dashboard) and put its project ID in `EXPO_PUBLIC_EAS_PROJECT_ID`. Builds still run on GitHub, not on EAS; the project is only where Expo Push looks up credentials.
 2. In the Firebase console, add an Android app `com.cointmu.muvo`. Download its `google-services.json` and store it base64-encoded as `GOOGLE_SERVICES_JSON_BASE64`.
 3. In Firebase, under Project settings > Service accounts, generate a private key. Upload it to expo.dev under Credentials > Android > FCM V1 service account key. Never commit that key: it can send pushes to every user.
-4. Set the repository variables above to the bot's public https endpoints and signer address.
+4. On expo.dev, turn on enhanced push security (Project settings > Push notifications) and give the bot its Expo access token (`EXPO_ACCESS_TOKEN`). Without it, anyone holding a push token can send any text to a user's lock screen.
+5. Set the repository variables above to the bot's public https endpoints and signer address.
 
 **What push sends and shows (D-102).** The app sends the bot exactly `{"token": "ExponentPushToken[...]"}`, with no wallet address, account or other wallet-linked id. A notification's title and body travel through Expo and Firebase and appear on the lock screen, so announcements must keep them generic: never a balance, an address, an amount or anything about one user's wallet. Inside the app, the announcement screen shows only the signed feed's copy, never the push text.
 
