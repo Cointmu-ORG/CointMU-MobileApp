@@ -33,7 +33,7 @@ beforeEach(async () => {
   await i18n.changeLanguage('id');
   jest.clearAllMocks();
   config.env.push = PUSH;
-  useAnnouncementStore.setState({ pushPrompt: 'unasked' });
+  useAnnouncementStore.setState({ pushPrompt: 'unasked', postedToken: null, postedAtMs: 0 });
   fetchSpy = jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null, { status: 204 }));
   jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
 });
@@ -106,6 +106,47 @@ describe('syncPushToken', () => {
     await syncPushToken();
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('syncPushToken dedupe (review M2)', () => {
+  const DAY_MS = 86_400_000;
+
+  beforeEach(() => {
+    grant(true);
+    useAnnouncementStore.setState({ pushPrompt: 'accepted' });
+  });
+
+  it('does not post the same token again on the next launch', async () => {
+    await syncPushToken();
+    await syncPushToken();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(useAnnouncementStore.getState().postedToken).toBe('ExponentPushToken[test]');
+  });
+
+  it('posts again when Expo hands out a new token', async () => {
+    await syncPushToken();
+    notifications.getExpoPushTokenAsync.mockResolvedValueOnce({
+      type: 'expo',
+      data: 'ExponentPushToken[new]',
+    });
+    await syncPushToken();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('posts again after a week, in case the bot lost it', async () => {
+    useAnnouncementStore.setState({
+      postedToken: 'ExponentPushToken[test]',
+      postedAtMs: Date.now() - 8 * DAY_MS,
+    });
+    await syncPushToken();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not remember a token the bot refused', async () => {
+    fetchSpy.mockResolvedValueOnce(new Response('{}', { status: 429 }));
+    await syncPushToken();
+    expect(useAnnouncementStore.getState().postedToken).toBeNull();
   });
 });
 

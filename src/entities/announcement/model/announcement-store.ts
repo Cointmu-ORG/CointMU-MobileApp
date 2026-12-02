@@ -26,12 +26,17 @@ export type AnnouncementPrefs = {
   readonly pushPrompt: PushPrompt;
   /** issuedAt of the newest feed accepted; an older one is refused as a rollback (D-101). */
   readonly maxIssuedAtMs: number;
+  /** The Expo token the bot last accepted (public), and when; it is re-posted only on change. */
+  readonly postedToken: string | null;
+  readonly postedAtMs: number;
 };
 
 const DEFAULT_PREFS: AnnouncementPrefs = {
   dismissedIds: [],
   pushPrompt: 'unasked',
   maxIssuedAtMs: 0,
+  postedToken: null,
+  postedAtMs: 0,
 };
 
 /** Validates a stored record field by field; storage is outside the app's control. */
@@ -40,7 +45,7 @@ export function migrateAnnouncements(persisted: unknown): AnnouncementPrefs {
     typeof persisted === 'object' && persisted !== null
       ? (persisted as Record<string, unknown>)
       : {};
-  const { dismissedIds, pushPrompt, maxIssuedAtMs } = stored;
+  const { dismissedIds, pushPrompt, maxIssuedAtMs, postedToken, postedAtMs } = stored;
   return {
     dismissedIds: Array.isArray(dismissedIds)
       ? dismissedIds.filter((id): id is string => typeof id === 'string')
@@ -53,6 +58,11 @@ export function migrateAnnouncements(persisted: unknown): AnnouncementPrefs {
       typeof maxIssuedAtMs === 'number' && Number.isFinite(maxIssuedAtMs)
         ? maxIssuedAtMs
         : DEFAULT_PREFS.maxIssuedAtMs,
+    postedToken: typeof postedToken === 'string' ? postedToken : DEFAULT_PREFS.postedToken,
+    postedAtMs:
+      typeof postedAtMs === 'number' && Number.isFinite(postedAtMs)
+        ? postedAtMs
+        : DEFAULT_PREFS.postedAtMs,
   };
 }
 
@@ -75,6 +85,7 @@ type AnnouncementState = AnnouncementPrefs & {
   refresh: () => Promise<void>;
   dismiss: (id: string) => void;
   setPushPrompt: (prompt: PushPrompt) => void;
+  setPostedToken: (token: string, atMs: number) => void;
   setPendingOpenId: (id: string | null) => void;
 };
 
@@ -126,16 +137,19 @@ export const useAnnouncementStore = create<AnnouncementState>()(
         if (isAllowed && !dismissedIds.includes(id)) set({ dismissedIds: [...dismissedIds, id] });
       },
       setPushPrompt: (pushPrompt) => set({ pushPrompt }),
+      setPostedToken: (postedToken, postedAtMs) => set({ postedToken, postedAtMs }),
       setPendingOpenId: (pendingOpenId) => set({ pendingOpenId }),
     }),
     {
       name: 'muvo.announcements',
       version: ANNOUNCEMENTS_STORAGE_VERSION,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ dismissedIds, pushPrompt, maxIssuedAtMs }) => ({
+      partialize: ({ dismissedIds, pushPrompt, maxIssuedAtMs, postedToken, postedAtMs }) => ({
         dismissedIds,
         pushPrompt,
         maxIssuedAtMs,
+        postedToken,
+        postedAtMs,
       }),
       migrate: (persisted) => migrateAnnouncements(persisted),
       merge: (persisted, current) => ({ ...current, ...migrateAnnouncements(persisted) }),
