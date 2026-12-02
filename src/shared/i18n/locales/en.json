@@ -899,9 +899,7 @@
       "commission": "Pool commission",
       "estimatedRewards": "Estimated rewards",
       "activation": "Activation time",
-      "fee": "Network fee",
-      "status": "Status",
-      "transaction": "Transaction ID"
+      "fee": "Network fee"
     },
     "pools": {
       "delegateOnly": "On a phone you can only delegate to a pool. To run your own validator, use the desktop app.",
@@ -916,14 +914,13 @@
     "review": {
       "title": "Review",
       "confirm": "Confirm and stake",
-      "authTitle": "Confirm with your PIN",
-      "authSubtitle": "Your PIN approves this stake on this device.",
       "exitNote": "Your {{symbol}} stays yours. Unstaking goes through an exit queue first (wait time: {{wait}})."
     },
-    "result": {
-      "title": "Staked!",
-      "body": "Your stake is activating. Rewards start once it is active.",
-      "activating": "Activating"
+    "unavailable": {
+      "title": "Staking isn't available yet",
+      "body": "Staking opens when the CointMU network moves to proof of stake. This screen previews the flow.",
+      "nothingSent": "Nothing was signed or sent, and your CMU has not moved.",
+      "home": "Back to Home"
     }
   }
 }

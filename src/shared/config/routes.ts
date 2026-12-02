@@ -15,7 +15,7 @@ export const ROUTES = {
   stake: '/stake',
   stakeAmount: '/stake/amount',
   stakeReview: '/stake/review',
-  stakeResult: '/stake/result',
+  stakeUnavailable: '/stake/unavailable',
   receive: '/receive',
   scan: '/scan',
   appearance: '/appearance',

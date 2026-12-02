@@ -7,7 +7,7 @@ import { useAccountBalancesStore } from '@/entities/account';
 import { useHistoryStore } from '@/entities/transaction';
 import { isWalletUsable, selectUsableAccounts, useWalletStore } from '@/entities/wallet';
 import { DefaultMovedNotice, switchToAccount } from '@/features/manage-accounts';
-import { ROUTES } from '@/shared/config';
+import { env, ROUTES } from '@/shared/config';
 import { Notice, ScrollScreen, useThemeColors } from '@/shared/ui';
 import { RecentActivity } from '@/widgets/history-list';
 import { AccountCarousel, type AccountRef } from '@/widgets/wallet-grid';
@@ -23,8 +23,8 @@ function openAccount(account: AccountRef) {
 }
 
 /**
- * Home: every account at a glance. A carousel of account cards, Transfer and Scan QR, staking, and
- * the newest activity of all accounts. Pulling down reloads every balance and the activity.
+ * Home: every account at a glance. A carousel of account cards, Transfer and Scan QR, staking (only
+ * with its flag on) and the newest activity of all accounts. Pulling down reloads every balance and the activity.
  */
 export function HomePage() {
   const { t } = useTranslation();
@@ -63,7 +63,8 @@ export function HomePage() {
         onAdd={() => router.push(ROUTES.walletAdd)}
       />
       <QuickActions enterIndex={1} />
-      <StakeCard enterIndex={2} />
+      {/* Staking stays out of sight until the flag is on (D-99). */}
+      {env.isStakingEnabled ? <StakeCard enterIndex={2} /> : null}
       <RecentActivity enterIndex={3} onSeeAll={() => router.navigate(ROUTES.history)} />
     </ScrollScreen>
   );

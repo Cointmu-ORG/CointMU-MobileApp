@@ -1,1 +1,1 @@
-export { StakePoolsPage as default } from '@/pages/home';
+export { StakePoolsPage as default } from '@/pages/stake';

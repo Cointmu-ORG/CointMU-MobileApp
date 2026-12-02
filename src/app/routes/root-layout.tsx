@@ -36,6 +36,7 @@ const SUB_SCREENS = [
   { name: 'stake/index', titleKey: 'stake.title' },
   { name: 'stake/amount', titleKey: 'stake.amount.title' },
   { name: 'stake/review', titleKey: 'stake.review.title' },
+  { name: 'stake/unavailable', titleKey: 'home.stake.title' },
   { name: 'receive', titleKey: 'receive.title' },
   { name: 'scan', titleKey: 'scan.title' },
   { name: 'appearance', titleKey: 'settings.appearance.title' },
@@ -154,10 +155,6 @@ function RootNavigator() {
           {/* Already broadcast: no back button or swipe-back into the signing step (D-53). */}
           <Stack.Screen
             name="send/result"
-            options={{ ...subScreenHeader, headerBackVisible: false, gestureEnabled: false }}
-          />
-          <Stack.Screen
-            name="stake/result"
             options={{ ...subScreenHeader, headerBackVisible: false, gestureEnabled: false }}
           />
         </Stack.Protected>

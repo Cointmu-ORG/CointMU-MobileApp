@@ -899,9 +899,7 @@
       "commission": "Komisi pool",
       "estimatedRewards": "Perkiraan reward",
       "activation": "Waktu aktivasi",
-      "fee": "Biaya jaringan",
-      "status": "Status",
-      "transaction": "ID transaksi"
+      "fee": "Biaya jaringan"
     },
     "pools": {
       "delegateOnly": "Di ponsel kamu hanya bisa mendelegasikan ke pool. Untuk menjalankan validator sendiri, pakai aplikasi desktop.",
@@ -916,14 +914,13 @@
     "review": {
       "title": "Tinjau",
       "confirm": "Konfirmasi dan stake",
-      "authTitle": "Konfirmasi dengan PIN",
-      "authSubtitle": "PIN kamu menyetujui stake ini di perangkat ini.",
       "exitNote": "{{symbol}} kamu tetap milikmu. Unstake melewati antrean keluar dulu (waktu tunggu: {{wait}})."
     },
-    "result": {
-      "title": "Berhasil di-stake!",
-      "body": "Stake kamu sedang diaktifkan. Reward dimulai setelah aktif.",
-      "activating": "Mengaktifkan"
+    "unavailable": {
+      "title": "Staking belum tersedia",
+      "body": "Staking dibuka saat jaringan CointMU pindah ke proof of stake. Layar ini hanya pratinjau alurnya.",
+      "nothingSent": "Tidak ada yang ditandatangani atau dikirim, dan CMU kamu tidak berpindah.",
+      "home": "Kembali ke Beranda"
     }
   }
 }

@@ -6,7 +6,7 @@ import { useAccountBalancesStore } from '@/entities/account';
 import { storeNewPin, useSessionStore } from '@/entities/auth';
 import { useHistoryStore, useTxStore } from '@/entities/transaction';
 import { useWalletStore } from '@/entities/wallet';
-import { ROUTES } from '@/shared/config';
+import { env, ROUTES } from '@/shared/config';
 import { i18n } from '@/shared/i18n';
 import { DEFAULT_APPEARANCE, useAppearanceStore } from '@/shared/model';
 
@@ -96,6 +96,9 @@ beforeEach(async () => {
   useAppearanceStore.setState({ ...DEFAULT_APPEARANCE, hasHydrated: true });
 });
 
+// Undoes jest.replaceProperty on the staking flag after each test.
+afterEach(() => jest.restoreAllMocks());
+
 describe('Home', () => {
   it('shows every account of every wallet as a card, then an Add card', async () => {
     await openHome();
@@ -128,34 +131,20 @@ describe('Home', () => {
     expect(await screen.findByRole('button', { name: /^From Account 1/ })).toBeOnTheScreen();
   });
 
-  it('walks the staking flow with N/A for everything not known yet, through the PIN', async () => {
+  it('shows no staking card while the staking flag is off (D-99)', async () => {
+    await openHome();
+    expect(screen.queryByRole('button', { name: 'Stake CMU' })).toBeNull();
+    expect(screen.queryByText('Unclaimed rewards')).toBeNull();
+  });
+
+  it('shows the staking card with N/A and opens the pool step when the flag is on', async () => {
+    jest.replaceProperty(env, 'isStakingEnabled', true);
     const app = await openHome();
+    expect(screen.getByText('Unclaimed rewards')).toBeOnTheScreen();
     expect(screen.getAllByText('N/A')).toHaveLength(2);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Stake CMU' }));
     await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stake));
-    expect(await screen.findByText('No pools yet')).toBeOnTheScreen();
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
-    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stakeAmount));
-    const next = screen.getByRole('button', { name: 'Continue' });
-    expect(next).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Amount (CMU)'), '1.5');
-    await fireEvent.press(next);
-
-    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stakeReview));
-    expect(await screen.findByText('1.5 CMU')).toBeOnTheScreen();
-    expect(screen.getAllByText('N/A')).toHaveLength(5);
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm and stake' }));
-    expect(await screen.findByText('Confirm with your PIN')).toBeOnTheScreen();
-
-    for (const digit of '135790') {
-      await fireEvent.press(await screen.findByRole('button', { name: digit }));
-    }
-    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.stakeResult), TIMEOUT);
-    expect(await screen.findByText('Staked!')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    await waitFor(() => expect(app.getPathname()).toBe(ROUTES.home));
   });
 
   it('lists the newest activity of all accounts, naming the account, with a way to the rest', async () => {

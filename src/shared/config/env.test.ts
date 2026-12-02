@@ -13,6 +13,7 @@ describe('readEnv', () => {
       chainId: 1912,
       explorerUrl: null,
       glitchtipDsn: null,
+      isStakingEnabled: false,
     });
   });
 
@@ -20,6 +21,22 @@ describe('readEnv', () => {
     expect(() => readEnv(CHAIN)).toThrow('EXPO_PUBLIC_RPC_URLS');
     expect(() => readEnv({ ...CHAIN, EXPO_PUBLIC_RPC_URLS: 'https://a.invalid,ftp://b' })).toThrow(
       'comma-separated list',
+    );
+  });
+});
+
+describe('staking flag (D-99)', () => {
+  const NODES = { ...CHAIN, EXPO_PUBLIC_RPC_URLS: 'https://a.invalid' };
+
+  it('is off unless set to exactly "true"', () => {
+    expect(readEnv(NODES).isStakingEnabled).toBe(false);
+    for (const value of ['', '1', 'yes', 'TRUE', 'false']) {
+      expect(readEnv({ ...NODES, EXPO_PUBLIC_FEATURE_STAKING: value }).isStakingEnabled).toBe(
+        false,
+      );
+    }
+    expect(readEnv({ ...NODES, EXPO_PUBLIC_FEATURE_STAKING: ' true ' }).isStakingEnabled).toBe(
+      true,
     );
   });
 });
