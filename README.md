@@ -74,6 +74,8 @@ A run that failed before the release step can be re-run. A re-run never replaces
 3. In Firebase, under Project settings > Service accounts, generate a private key. Upload it to expo.dev under Credentials > Android > FCM V1 service account key. Never commit that key: it can send pushes to every user.
 4. Set the repository variables above to the bot's public https endpoints and signer address.
 
+**What push sends and shows (D-102).** The app sends the bot exactly `{"token": "ExponentPushToken[...]"}`, with no wallet address, account or other wallet-linked id. A notification's title and body travel through Expo and Firebase and appear on the lock screen, so announcements must keep them generic: never a balance, an address, an amount or anything about one user's wallet. Inside the app, the announcement screen shows only the signed feed's copy, never the push text.
+
 > **Back up the keystore and its passwords, in more than one place, outside this repository.** Android only installs an update signed with the same key. If the keystore is lost, no existing install can ever be updated: every user has to uninstall Muvo (which deletes the wallet keys on the phone) and install a new app. GitHub secrets cannot be read back, so the secret is not a backup. Never commit a keystore; `*.keystore`, `*.jks` and `keystore.b64` are gitignored.
 
 **Network rules of the release APK (D-87):** HTTPS only, except plain `http://` to the hosts in `EXPO_PUBLIC_RPC_URLS` and the DSN at build time. A custom `http://` node on another host is refused in the app with an explanation. The GlitchTip server's self-signed certificate is trusted for its own host only, and only in this APK: Expo Go and iOS cannot reach that server until it has a publicly trusted certificate (Q-02).

@@ -6,6 +6,8 @@ import { logger } from '@/shared/lib';
 import { useAnnouncementStore } from './announcement-store';
 import { enablePush, syncPushToken } from './enable-push';
 
+import { seedWalletRecord } from '../../../../jest.seed-wallet';
+
 const PUSH = {
   tokensUrl: 'https://bot.example.invalid/v1/push-tokens',
   projectId: '0c3a8a39-5b1e-4f7b-9d4e-2f6a1b7c8d9e',
@@ -104,5 +106,25 @@ describe('syncPushToken', () => {
     await syncPushToken();
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('push token payload (forbidden #9: no wallet data)', () => {
+  // Public Hardhat test account; never holds real funds.
+  const WALLET_ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
+  const ADDRESS_PATTERN = /0x[0-9a-fA-F]{40}/;
+
+  it('sends the Expo token and nothing else, even with a wallet open', async () => {
+    seedWalletRecord({ source: 'mnemonic', address: WALLET_ADDRESS });
+    grant(true);
+
+    await enablePush();
+
+    const init = fetchSpy.mock.calls[0]?.[1] as RequestInit;
+    const body: unknown = JSON.parse(String(init.body));
+    expect(Object.keys(body as object)).toEqual(['token']);
+    expect(body).toEqual({ token: 'ExponentPushToken[test]' });
+    expect(String(init.body)).not.toMatch(ADDRESS_PATTERN);
+    expect(JSON.stringify(init.headers)).not.toMatch(ADDRESS_PATTERN);
   });
 });
