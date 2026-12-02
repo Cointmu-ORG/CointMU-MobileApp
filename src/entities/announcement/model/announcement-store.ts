@@ -6,7 +6,13 @@ import { env } from '@/shared/config';
 import { logger } from '@/shared/lib';
 
 import { fetchFeedBody } from '../api/feed-client';
-import { FeedRejectedError, verifyFeed, type Announcement } from '../lib/feed';
+import {
+  FeedRejectedError,
+  MAX_FEED_AGE_MS,
+  verifyFeed,
+  type Announcement,
+  type FeedRejectReason,
+} from '../lib/feed';
 
 const ANNOUNCEMENTS_STORAGE_VERSION = 1;
 
@@ -18,9 +24,15 @@ export type AnnouncementPrefs = {
   /** Ids the user dismissed; pruned to the live feed on every good refresh. */
   readonly dismissedIds: readonly string[];
   readonly pushPrompt: PushPrompt;
+  /** issuedAt of the newest feed accepted; an older one is refused as a rollback (D-101). */
+  readonly maxIssuedAtMs: number;
 };
 
-const DEFAULT_PREFS: AnnouncementPrefs = { dismissedIds: [], pushPrompt: 'unasked' };
+const DEFAULT_PREFS: AnnouncementPrefs = {
+  dismissedIds: [],
+  pushPrompt: 'unasked',
+  maxIssuedAtMs: 0,
+};
 
 /** Validates a stored record field by field; storage is outside the app's control. */
 export function migrateAnnouncements(persisted: unknown): AnnouncementPrefs {
@@ -28,7 +40,7 @@ export function migrateAnnouncements(persisted: unknown): AnnouncementPrefs {
     typeof persisted === 'object' && persisted !== null
       ? (persisted as Record<string, unknown>)
       : {};
-  const { dismissedIds, pushPrompt } = stored;
+  const { dismissedIds, pushPrompt, maxIssuedAtMs } = stored;
   return {
     dismissedIds: Array.isArray(dismissedIds)
       ? dismissedIds.filter((id): id is string => typeof id === 'string')
@@ -37,6 +49,10 @@ export function migrateAnnouncements(persisted: unknown): AnnouncementPrefs {
       typeof pushPrompt === 'string' && PUSH_PROMPTS.includes(pushPrompt)
         ? (pushPrompt as PushPrompt)
         : DEFAULT_PREFS.pushPrompt,
+    maxIssuedAtMs:
+      typeof maxIssuedAtMs === 'number' && Number.isFinite(maxIssuedAtMs)
+        ? maxIssuedAtMs
+        : DEFAULT_PREFS.maxIssuedAtMs,
   };
 }
 
@@ -48,6 +64,8 @@ type AnnouncementState = AnnouncementPrefs & {
    * rendering stays pure and the banner is re-checked on every (hourly) refresh.
    */
   readonly checkedAtMs: number;
+  /** Why the last refresh rejected the feed; null after a good one. `future`/`stale` mean the clock. */
+  readonly lastRejectReason: FeedRejectReason | null;
   /** Set once the first refresh of this launch finished, good or not. */
   readonly hasRefreshed: boolean;
   /** The stored prefs were read; until then the push card must not guess. */
@@ -71,25 +89,35 @@ export const useAnnouncementStore = create<AnnouncementState>()(
       ...DEFAULT_PREFS,
       items: [],
       checkedAtMs: 0,
+      lastRejectReason: null,
       hasRefreshed: false,
       hasHydrated: false,
       pendingOpenId: null,
       refresh: async () => {
         const config = env.announcements;
         if (!config) return;
+        const nowMs = Date.now();
         try {
-          const items = verifyFeed(await fetchFeedBody(config.feedUrl), config.signer, Date.now());
+          const body = await fetchFeedBody(config.feedUrl);
+          const feed = verifyFeed(body, config.signer, nowMs, get().maxIssuedAtMs);
           // An id gone from the feed has ended or been withdrawn: its dismissal is not needed.
-          const liveIds = new Set(items.map((item) => item.id));
-          set({ items, dismissedIds: get().dismissedIds.filter((id) => liveIds.has(id)) });
+          const liveIds = new Set(feed.items.map((item) => item.id));
+          set({
+            items: feed.items,
+            maxIssuedAtMs: feed.issuedAtMs,
+            lastRejectReason: null,
+            dismissedIds: get().dismissedIds.filter((id) => liveIds.has(id)),
+          });
         } catch (error) {
+          keepLastFeedUnlessExpired(nowMs);
           if (error instanceof FeedRejectedError) {
+            set({ lastRejectReason: error.reason });
             logger.warn('Announcement feed rejected', { reason: error.reason });
           } else {
             logger.warn('Announcement feed unavailable', { error });
           }
         } finally {
-          set({ hasRefreshed: true, checkedAtMs: Date.now() });
+          set({ hasRefreshed: true, checkedAtMs: nowMs });
         }
       },
       dismiss: (id) => {
@@ -104,10 +132,25 @@ export const useAnnouncementStore = create<AnnouncementState>()(
       name: 'muvo.announcements',
       version: ANNOUNCEMENTS_STORAGE_VERSION,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ dismissedIds, pushPrompt }) => ({ dismissedIds, pushPrompt }),
+      partialize: ({ dismissedIds, pushPrompt, maxIssuedAtMs }) => ({
+        dismissedIds,
+        pushPrompt,
+        maxIssuedAtMs,
+      }),
       migrate: (persisted) => migrateAnnouncements(persisted),
       merge: (persisted, current) => ({ ...current, ...migrateAnnouncements(persisted) }),
       onRehydrateStorage: () => () => useAnnouncementStore.setState({ hasHydrated: true }),
     },
   ),
 );
+
+/**
+ * A blocked or failing feed keeps the last good one on screen, but not past the age a fresh feed
+ * may have: after that a withdrawn item would outlive its withdrawal for as long as the block lasts.
+ */
+function keepLastFeedUnlessExpired(nowMs: number): void {
+  const { maxIssuedAtMs, items } = useAnnouncementStore.getState();
+  if (items.length > 0 && nowMs - maxIssuedAtMs > MAX_FEED_AGE_MS) {
+    useAnnouncementStore.setState({ items: [] });
+  }
+}

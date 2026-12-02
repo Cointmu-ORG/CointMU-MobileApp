@@ -42,7 +42,8 @@ function reasonOf(run: () => unknown): string | null {
 
 describe('verifyFeed', () => {
   it('reads the items of a feed signed by the embedded signer', async () => {
-    const items = verifyFeed(await signed([rawItem()]), signer.address, NOW);
+    const { items, issuedAtMs } = verifyFeed(await signed([rawItem()]), signer.address, NOW);
+    expect(issuedAtMs).toBe(Date.parse('2026-12-02T11:30:00+07:00'));
     expect(items).toEqual([
       {
         id: 'a1',
@@ -93,7 +94,16 @@ describe('verifyFeed', () => {
     const ahead = await signed([], { issuedAt: new Date(NOW + 11 * MINUTE_MS).toISOString() });
     expect(reasonOf(() => verifyFeed(ahead, signer.address, NOW))).toBe('future');
     const skewed = await signed([], { issuedAt: new Date(NOW + 9 * MINUTE_MS).toISOString() });
-    expect(verifyFeed(skewed, signer.address, NOW)).toEqual([]);
+    expect(verifyFeed(skewed, signer.address, NOW).items).toEqual([]);
+  });
+
+  it('rejects a feed issued before the newest one already accepted (rollback)', async () => {
+    const accepted = Date.parse('2026-12-02T11:30:00+07:00');
+    const older = await signed([], { issuedAt: new Date(accepted - HOUR_MS).toISOString() });
+    expect(reasonOf(() => verifyFeed(older, signer.address, NOW, accepted))).toBe('rollback');
+    // The same feed served again (cache) is not a rollback.
+    const same = await signed([]);
+    expect(verifyFeed(same, signer.address, NOW, accepted).items).toEqual([]);
   });
 
   it('drops a malformed item and keeps the others', async () => {
@@ -103,7 +113,7 @@ describe('verifyFeed', () => {
       rawItem({ id: 'bad-time', endAt: 'tomorrow' }),
       rawItem({ id: 'ok' }),
     ]);
-    expect(verifyFeed(body, signer.address, NOW).map((item) => item.id)).toEqual(['ok']);
+    expect(verifyFeed(body, signer.address, NOW).items.map((item) => item.id)).toEqual(['ok']);
   });
 
   it('keeps an official link and drops any other, keeping the item', async () => {
@@ -112,7 +122,7 @@ describe('verifyFeed', () => {
       rawItem({ id: 'phish', link: 'https://docs.cointmu.net.evil.invalid/' }),
       rawItem({ id: 'http', link: 'http://docs.cointmu.net/x' }),
     ]);
-    expect(verifyFeed(body, signer.address, NOW).map((item) => item.link)).toEqual([
+    expect(verifyFeed(body, signer.address, NOW).items.map((item) => item.link)).toEqual([
       'https://docs.cointmu.net/release/1.3',
       null,
       null,
@@ -121,7 +131,7 @@ describe('verifyFeed', () => {
 
   it('never lets a warning be dismissed, whatever the feed says', async () => {
     const body = await signed([rawItem({ type: 'warning', dismissible: true })]);
-    expect(verifyFeed(body, signer.address, NOW)[0]?.isDismissible).toBe(false);
+    expect(verifyFeed(body, signer.address, NOW).items[0]?.isDismissible).toBe(false);
   });
 });
 

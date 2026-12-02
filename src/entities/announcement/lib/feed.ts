@@ -24,7 +24,7 @@ const MOBILE_PLATFORM = 'mobile';
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 // The bot re-signs at least hourly; an older feed may be a replay.
-const MAX_FEED_AGE_MS = 24 * HOUR_MS;
+export const MAX_FEED_AGE_MS = 24 * HOUR_MS;
 // How far issuedAt may run ahead of the phone's clock before the feed counts as forged.
 const MAX_CLOCK_SKEW_MS = 10 * MINUTE_MS;
 // Same prefixes as the bot's ANNOUNCE_LINK_ALLOWLIST default.
@@ -36,7 +36,7 @@ const TYPES: ReadonlySet<string> = new Set(ANNOUNCEMENT_TYPES);
 
 /** Why a whole feed was rejected; also the reason code that is logged. */
 export type FeedRejectReason =
-  'bad_envelope' | 'bad_signature' | 'bad_payload' | 'stale' | 'future';
+  'bad_envelope' | 'bad_signature' | 'bad_payload' | 'stale' | 'future' | 'rollback';
 
 export class FeedRejectedError extends Error {
   constructor(
@@ -62,6 +62,12 @@ export type Announcement = {
   /** An official https link, or null (an unofficial one is dropped, not the item). */
   readonly link: string | null;
   readonly isDismissible: boolean;
+};
+
+/** A verified feed: its items and when the bot signed it. */
+export type VerifiedFeed = {
+  readonly issuedAtMs: number;
+  readonly items: readonly Announcement[];
 };
 
 /** What decides whether a verified item is shown now. */
@@ -147,7 +153,7 @@ function parseFeedItem(raw: unknown): Announcement | null {
   };
 }
 
-function parsePayload(payload: string, nowMs: number): Announcement[] {
+function parsePayload(payload: string, nowMs: number, minIssuedAtMs: number): VerifiedFeed {
   let parsed: unknown;
   try {
     parsed = JSON.parse(payload);
@@ -168,7 +174,13 @@ function parsePayload(payload: string, nowMs: number): Announcement[] {
   if (issuedAtMs - nowMs > MAX_CLOCK_SKEW_MS) {
     throw new FeedRejectedError('future', `issued at ${String(feed.issuedAt)}`);
   }
-  return feed.items.map(parseFeedItem).filter((item): item is Announcement => item !== null);
+  // Bot time against bot time: an older signed feed replayed by the host or a stale cache could
+  // hide a newer warning or bring back a withdrawn item. The phone's clock plays no part here.
+  if (issuedAtMs < minIssuedAtMs) {
+    throw new FeedRejectedError('rollback', `issued at ${String(feed.issuedAt)}`);
+  }
+  const items = feed.items.map(parseFeedItem).filter((item): item is Announcement => item !== null);
+  return { issuedAtMs, items };
 }
 
 function recoverSigner(payload: string, signature: string): string {
@@ -184,10 +196,17 @@ function recoverSigner(payload: string, signature: string): string {
  * @param body - The parsed JSON of GET /v1/announcements.
  * @param signer - The address embedded at build time; the response's own `signer` is ignored.
  * @param nowMs - The current time.
- * @returns The feed's well-formed items.
- * @throws FeedRejectedError for a bad envelope, signature or payload, or a stale or future feed.
+ * @param minIssuedAtMs - issuedAt of the newest feed already accepted; an older one is a rollback.
+ * @returns The feed's well-formed items and its issuedAt.
+ * @throws FeedRejectedError for a bad envelope, signature or payload, or a stale, future or
+ *   rolled-back feed.
  */
-export function verifyFeed(body: unknown, signer: string, nowMs: number): Announcement[] {
+export function verifyFeed(
+  body: unknown,
+  signer: string,
+  nowMs: number,
+  minIssuedAtMs = 0,
+): VerifiedFeed {
   const envelope = asDict(body);
   const payload = envelope?.payload;
   const signature = envelope?.signature;
@@ -198,7 +217,7 @@ export function verifyFeed(body: unknown, signer: string, nowMs: number): Announ
   if (recovered.toLowerCase() !== signer.toLowerCase()) {
     throw new FeedRejectedError('bad_signature', 'signed by another key');
   }
-  return parsePayload(payload, nowMs);
+  return parsePayload(payload, nowMs, minIssuedAtMs);
 }
 
 function isInVersionRange(item: Announcement, appVersion: string): boolean {
