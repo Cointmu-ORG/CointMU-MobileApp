@@ -4,6 +4,7 @@ const { execFileSync } = require('node:child_process');
 const { toVersionCode, setVersionName } = require('./android-version');
 const { addReleaseSigning, hasSigningEnv } = require('./android-signing');
 const { planNetworkSecurity, renderNetworkSecurityConfig } = require('./android-network-security');
+const withGoogleServices = require('./android-google-services');
 
 // The relevant part of android/app/build.gradle from the Expo SDK 58 template.
 const TEMPLATE_GRADLE = `android {
@@ -167,5 +168,39 @@ describe('network security config', () => {
     expect(pinned).toContain('<domain includeSubdomains="false">10.0.0.9</domain>');
     expect(pinned).toContain('<certificates src="@raw/glitchtip_cert" />');
     expect(pinned).not.toContain('src="system"');
+  });
+});
+
+describe('google services file (D-102)', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const saved = process.env.GOOGLE_SERVICES_JSON_PATH;
+  afterEach(() => {
+    if (saved === undefined) delete process.env.GOOGLE_SERVICES_JSON_PATH;
+    else process.env.GOOGLE_SERVICES_JSON_PATH = saved;
+  });
+
+  it('leaves the config alone without GOOGLE_SERVICES_JSON_PATH', () => {
+    delete process.env.GOOGLE_SERVICES_JSON_PATH;
+    const config = { android: { package: 'com.cointmu.muvo' } };
+    expect(withGoogleServices(config)).toEqual({ android: { package: 'com.cointmu.muvo' } });
+  });
+
+  it('refuses a path that does not exist, so a broken CI secret fails the build', () => {
+    process.env.GOOGLE_SERVICES_JSON_PATH = path.join(os.tmpdir(), 'missing-google-services.json');
+    expect(() => withGoogleServices({ android: {} })).toThrow('GOOGLE_SERVICES_JSON_PATH');
+  });
+
+  it('points android.googleServicesFile at the file', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-'));
+    const file = path.join(dir, 'google-services.json');
+    fs.writeFileSync(file, '{}');
+    process.env.GOOGLE_SERVICES_JSON_PATH = file;
+    expect(withGoogleServices({ android: { package: 'p' } }).android).toEqual({
+      package: 'p',
+      googleServicesFile: file,
+    });
+    fs.rmSync(dir, { recursive: true });
   });
 });

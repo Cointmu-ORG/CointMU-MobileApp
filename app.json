@@ -61,9 +61,19 @@
       "expo-secure-store",
       "expo-status-bar",
       "@sentry/react-native/expo",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#1d4ed8",
+          "defaultChannel": "announcements",
+          "enableRemoteNotifications": false
+        }
+      ],
       "./plugins/android-version.js",
       "./plugins/android-signing.js",
-      "./plugins/android-network-security.js"
+      "./plugins/android-network-security.js",
+      "./plugins/android-google-services.js"
     ]
   }
 }

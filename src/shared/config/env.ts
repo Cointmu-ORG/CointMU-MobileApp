@@ -1,3 +1,18 @@
+import { isAddress } from 'ethers';
+
+/** Where the signed announcement feed is served and who must have signed it (D-101). */
+export type AnnouncementConfig = {
+  readonly feedUrl: string;
+  /** The bot's signer address; a feed signed by any other key is ignored. */
+  readonly signer: string;
+};
+
+/** Where the Expo push token goes and the expo.dev project it belongs to (D-102). */
+export type PushConfig = {
+  readonly tokensUrl: string;
+  readonly projectId: string;
+};
+
 /** Public, non-secret runtime config. Every EXPO_PUBLIC_* value ships inside the app bundle. */
 export type Env = {
   /** Preset CointMU RPC nodes, in the order they are offered. The first is the default. */
@@ -15,9 +30,15 @@ export type Env = {
    * in a local .env for design review. Never set in .env.example, CI or the release workflow.
    */
   readonly isStakingEnabled: boolean;
+  /** Announcement banner (D-101); null when its env vars are unset. */
+  readonly announcements: AnnouncementConfig | null;
+  /** Push notifications (D-102); null without the feed or without its own env vars. */
+  readonly push: PushConfig | null;
 };
 
 type EnvSource = Readonly<Record<string, string | undefined>>;
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ALLOWED_RPC_PROTOCOLS: readonly string[] = ['http:', 'https:'];
 
@@ -91,7 +112,43 @@ export function readEnv(source: EnvSource): Env {
     explorerUrl: parseExplorerUrl(source.EXPO_PUBLIC_EXPLORER_URL),
     glitchtipDsn: source.EXPO_PUBLIC_GLITCHTIP_DSN?.trim() || null,
     isStakingEnabled: source.EXPO_PUBLIC_FEATURE_STAKING?.trim() === 'true',
+    ...parseAnnouncementsAndPush(source),
   };
+}
+
+function requireHttpsUrl(source: EnvSource, name: string): string {
+  const value = requireVar(source, name);
+  if (!isHttpUrl(value) || new URL(value).protocol !== 'https:') {
+    throw new Error(`${name} must be an https URL.`);
+  }
+  return value;
+}
+
+/** Both vars of a pair, or neither; one alone is a misconfigured build. */
+function hasPair(source: EnvSource, first: string, second: string): boolean {
+  const hasFirst = Boolean(source[first]?.trim());
+  const hasSecond = Boolean(source[second]?.trim());
+  if (hasFirst !== hasSecond) throw new Error(`Set ${hasFirst ? second : first} too, or neither.`);
+  return hasFirst;
+}
+
+function parseAnnouncementsAndPush(source: EnvSource): Pick<Env, 'announcements' | 'push'> {
+  if (!hasPair(source, 'EXPO_PUBLIC_ANNOUNCE_FEED_URL', 'EXPO_PUBLIC_ANNOUNCE_SIGNER')) {
+    return { announcements: null, push: null };
+  }
+  const feedUrl = requireHttpsUrl(source, 'EXPO_PUBLIC_ANNOUNCE_FEED_URL');
+  const signer = requireVar(source, 'EXPO_PUBLIC_ANNOUNCE_SIGNER');
+  if (!isAddress(signer)) throw new Error('EXPO_PUBLIC_ANNOUNCE_SIGNER must be a 0x address.');
+  const announcements = { feedUrl, signer };
+  if (!hasPair(source, 'EXPO_PUBLIC_PUSH_TOKENS_URL', 'EXPO_PUBLIC_EAS_PROJECT_ID')) {
+    return { announcements, push: null };
+  }
+  const tokensUrl = requireHttpsUrl(source, 'EXPO_PUBLIC_PUSH_TOKENS_URL');
+  const projectId = requireVar(source, 'EXPO_PUBLIC_EAS_PROJECT_ID');
+  if (!UUID_PATTERN.test(projectId)) {
+    throw new Error('EXPO_PUBLIC_EAS_PROJECT_ID must be the expo.dev project UUID.');
+  }
+  return { announcements, push: { tokensUrl, projectId } };
 }
 
 function parseExplorerUrl(raw: string | undefined): string | null {
@@ -113,4 +170,8 @@ export const env: Env = readEnv({
   EXPO_PUBLIC_EXPLORER_URL: process.env.EXPO_PUBLIC_EXPLORER_URL,
   EXPO_PUBLIC_GLITCHTIP_DSN: process.env.EXPO_PUBLIC_GLITCHTIP_DSN,
   EXPO_PUBLIC_FEATURE_STAKING: process.env.EXPO_PUBLIC_FEATURE_STAKING,
+  EXPO_PUBLIC_ANNOUNCE_FEED_URL: process.env.EXPO_PUBLIC_ANNOUNCE_FEED_URL,
+  EXPO_PUBLIC_ANNOUNCE_SIGNER: process.env.EXPO_PUBLIC_ANNOUNCE_SIGNER,
+  EXPO_PUBLIC_PUSH_TOKENS_URL: process.env.EXPO_PUBLIC_PUSH_TOKENS_URL,
+  EXPO_PUBLIC_EAS_PROJECT_ID: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
 });
