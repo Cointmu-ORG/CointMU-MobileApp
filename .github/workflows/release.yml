@@ -31,6 +31,12 @@ jobs:
       # Optional public certificate of a GlitchTip server with a self-signed
       # certificate; trusted for the DSN host only (D-87).
       GLITCHTIP_CERT_PEM: ${{ vars.GLITCHTIP_CERT_PEM }}
+      # Optional announcements (D-101) and push (D-102): public values, set in
+      # pairs. Empty turns the banner, or push, off; the build still succeeds.
+      EXPO_PUBLIC_ANNOUNCE_FEED_URL: ${{ vars.EXPO_PUBLIC_ANNOUNCE_FEED_URL }}
+      EXPO_PUBLIC_ANNOUNCE_SIGNER: ${{ vars.EXPO_PUBLIC_ANNOUNCE_SIGNER }}
+      EXPO_PUBLIC_PUSH_TOKENS_URL: ${{ vars.EXPO_PUBLIC_PUSH_TOKENS_URL }}
+      EXPO_PUBLIC_EAS_PROJECT_ID: ${{ vars.EXPO_PUBLIC_EAS_PROJECT_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -63,6 +69,11 @@ jobs:
           fi
           if [ -z "$EXPO_PUBLIC_GLITCHTIP_DSN" ]; then
             echo "::notice::EXPO_PUBLIC_GLITCHTIP_DSN is not set: this build has error reporting disabled."
+          fi
+          if [ -z "$EXPO_PUBLIC_ANNOUNCE_FEED_URL" ]; then
+            echo "::notice::EXPO_PUBLIC_ANNOUNCE_FEED_URL is not set: this build shows no announcements."
+          elif [ -z "$EXPO_PUBLIC_PUSH_TOKENS_URL" ]; then
+            echo "::notice::EXPO_PUBLIC_PUSH_TOKENS_URL is not set: this build has push notifications disabled."
           fi
 
       # Same npm as Dependabot and local: package.json "packageManager".
@@ -141,8 +152,24 @@ jobs:
       - name: Build info
         run: npm run build-info
 
+      # FCM for Expo Push (D-102). google-services.json holds public Firebase
+      # identifiers; it is a secret only so it stays out of the repository.
+      # Without it the APK builds with no push.
+      - name: Firebase config
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "::notice::GOOGLE_SERVICES_JSON_BASE64 is not set: this APK cannot receive push notifications."
+            exit 0
+          fi
+          file="$RUNNER_TEMP/google-services.json"
+          printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > "$file"
+          node -e "JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8'))" "$file"
+          echo "GOOGLE_SERVICES_JSON_PATH=$file" >> "$GITHUB_ENV"
+
       # Generates android/ from app.json and the config plugins in plugins/:
-      # versionCode, release signing and the network security config.
+      # versionCode, release signing, the network security config and FCM.
       - name: Prebuild
         # Prebuild rewrites the android/ios npm scripts; restoring the file
         # keeps the tree clean, so build info does not report "modified".

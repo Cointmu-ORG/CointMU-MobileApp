@@ -47,22 +47,32 @@ A run that failed before the release step can be re-run. A re-run never replaces
 
 **Repository variables** (Settings > Secrets and variables > Actions > Variables; public values):
 
-| Variable               | Required | Value                                                                                                                                                                                     |
-| ---------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_RPC_URLS` | yes      | Preset RPC nodes, comma-separated. `http://` hosts named here are the only ones the release APK may reach without TLS.                                                                    |
-| `EXPO_PUBLIC_CHAIN_ID` | yes      | `1912`                                                                                                                                                                                    |
-| `GLITCHTIP_CERT_PEM`   | no       | The PEM certificate of a GlitchTip server with a self-signed certificate. Trusted for the DSN host only. Print it with `openssl s_client -connect <host>:443 </dev/null \| openssl x509`. |
+| Variable                                                       | Required | Value                                                                                                                                                                                     |
+| -------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_RPC_URLS`                                         | yes      | Preset RPC nodes, comma-separated. `http://` hosts named here are the only ones the release APK may reach without TLS.                                                                    |
+| `EXPO_PUBLIC_CHAIN_ID`                                         | yes      | `1912`                                                                                                                                                                                    |
+| `GLITCHTIP_CERT_PEM`                                           | no       | The PEM certificate of a GlitchTip server with a self-signed certificate. Trusted for the DSN host only. Print it with `openssl s_client -connect <host>:443 </dev/null \| openssl x509`. |
+| `EXPO_PUBLIC_ANNOUNCE_FEED_URL`, `EXPO_PUBLIC_ANNOUNCE_SIGNER` | no       | Announcement banner (D-101): the bot's https `GET /v1/announcements` and the address the bot logs as `signer` at start. Both or neither.                                                  |
+| `EXPO_PUBLIC_PUSH_TOKENS_URL`, `EXPO_PUBLIC_EAS_PROJECT_ID`    | no       | Push notifications (D-102), only with the feed: the bot's https `POST /v1/push-tokens` and the expo.dev project UUID. Both or neither.                                                    |
 
 **Repository secrets:**
 
-| Secret                                                            | Required      | Value                                                                                                                                                         |
-| ----------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ANDROID_KEYSTORE_BASE64`                                         | for a release | The release keystore, base64: `base64 -w0 release.keystore`                                                                                                   |
-| `ANDROID_KEYSTORE_PASSWORD`                                       | for a release | Keystore password                                                                                                                                             |
-| `ANDROID_KEY_ALIAS`                                               | for a release | Key alias                                                                                                                                                     |
-| `ANDROID_KEY_PASSWORD`                                            | for a release | Key password                                                                                                                                                  |
-| `EXPO_PUBLIC_GLITCHTIP_DSN`                                       | no            | Error reporting DSN; without it the build has reporting disabled                                                                                              |
-| `SENTRY_AUTH_TOKEN`, `SENTRY_URL`, `SENTRY_ORG`, `SENTRY_PROJECT` | no            | Source map upload to GlitchTip (D-82); skipped without the token. A GitHub runner cannot reach a LAN-only server, so a failed upload does not fail the build. |
+| Secret                                                            | Required      | Value                                                                                                                                                            |
+| ----------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`                                         | for a release | The release keystore, base64: `base64 -w0 release.keystore`                                                                                                      |
+| `ANDROID_KEYSTORE_PASSWORD`                                       | for a release | Keystore password                                                                                                                                                |
+| `ANDROID_KEY_ALIAS`                                               | for a release | Key alias                                                                                                                                                        |
+| `ANDROID_KEY_PASSWORD`                                            | for a release | Key password                                                                                                                                                     |
+| `EXPO_PUBLIC_GLITCHTIP_DSN`                                       | no            | Error reporting DSN; without it the build has reporting disabled                                                                                                 |
+| `SENTRY_AUTH_TOKEN`, `SENTRY_URL`, `SENTRY_ORG`, `SENTRY_PROJECT` | no            | Source map upload to GlitchTip (D-82); skipped without the token. A GitHub runner cannot reach a LAN-only server, so a failed upload does not fail the build.    |
+| `GOOGLE_SERVICES_JSON_BASE64`                                     | for push      | Firebase `google-services.json` for `com.cointmu.muvo`, base64: `base64 -w0 google-services.json`. Without it the APK cannot receive push notifications (D-102). |
+
+**Push notifications, one-time setup (D-102).** Expo Push sends to Android through Firebase Cloud Messaging, and needs these once, outside this repository:
+
+1. Create a project on expo.dev (`npx eas-cli@latest init` or the dashboard) and put its project ID in `EXPO_PUBLIC_EAS_PROJECT_ID`. Builds still run on GitHub, not on EAS; the project is only where Expo Push looks up credentials.
+2. In the Firebase console, add an Android app `com.cointmu.muvo`. Download its `google-services.json` and store it base64-encoded as `GOOGLE_SERVICES_JSON_BASE64`.
+3. In Firebase, under Project settings > Service accounts, generate a private key. Upload it to expo.dev under Credentials > Android > FCM V1 service account key. Never commit that key: it can send pushes to every user.
+4. Set the repository variables above to the bot's public https endpoints and signer address.
 
 > **Back up the keystore and its passwords, in more than one place, outside this repository.** Android only installs an update signed with the same key. If the keystore is lost, no existing install can ever be updated: every user has to uninstall Muvo (which deletes the wallet keys on the phone) and install a new app. GitHub secrets cannot be read back, so the secret is not a backup. Never commit a keystore; `*.keystore`, `*.jks` and `keystore.b64` are gitignored.
 
