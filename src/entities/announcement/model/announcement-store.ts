@@ -43,6 +43,11 @@ export function migrateAnnouncements(persisted: unknown): AnnouncementPrefs {
 type AnnouncementState = AnnouncementPrefs & {
   /** The last verified feed, in memory only; empty until the first good refresh. */
   readonly items: readonly Announcement[];
+  /**
+   * When the last refresh ran: the time the banner filters start and end windows against, so
+   * rendering stays pure and the banner is re-checked on every (hourly) refresh.
+   */
+  readonly checkedAtMs: number;
   /** Set once the first refresh of this launch finished, good or not. */
   readonly hasRefreshed: boolean;
   /** The stored prefs were read; until then the push card must not guess. */
@@ -65,6 +70,7 @@ export const useAnnouncementStore = create<AnnouncementState>()(
     (set, get) => ({
       ...DEFAULT_PREFS,
       items: [],
+      checkedAtMs: 0,
       hasRefreshed: false,
       hasHydrated: false,
       pendingOpenId: null,
@@ -83,7 +89,7 @@ export const useAnnouncementStore = create<AnnouncementState>()(
             logger.warn('Announcement feed unavailable', { error });
           }
         } finally {
-          set({ hasRefreshed: true });
+          set({ hasRefreshed: true, checkedAtMs: Date.now() });
         }
       },
       dismiss: (id) => {

@@ -58,6 +58,7 @@ describe('useAnnouncementStore.refresh', () => {
     const state = useAnnouncementStore.getState();
     expect(state.items.map((a) => a.id)).toEqual(['a', 'b']);
     expect(state.dismissedIds).toEqual(['a']);
+    expect(state.checkedAtMs).toBeGreaterThan(0);
   });
 
   it('keeps the last good feed when a forged one arrives, and logs only the reason', async () => {

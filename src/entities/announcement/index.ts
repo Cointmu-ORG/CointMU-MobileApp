@@ -18,3 +18,4 @@ export {
 } from './model/announcement-store';
 export { onNotificationTap, takeLaunchTapId } from './api/push-client';
 export { enablePush, syncPushToken } from './model/enable-push';
+export { ANNOUNCEMENT_TINT, AnnouncementTypeBadge } from './ui/type-badge';
