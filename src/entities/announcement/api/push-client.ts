@@ -10,6 +10,8 @@ import {
   type NotificationResponse,
 } from 'expo-notifications';
 
+import { i18n } from '@/shared/i18n';
+
 /**
  * The only module that touches expo-notifications (D-102). Expo Push delivers announcements on
  * Android through FCM; the bot sends `data.announcementId` with each one.
@@ -17,12 +19,12 @@ import {
 
 /** Matches the config plugin's defaultChannel in app.json. */
 const CHANNEL_ID = 'announcements';
-const CHANNEL_NAME = 'Announcements';
 
 async function createChannel(): Promise<void> {
   // Android 13+ shows the OS prompt only once a channel exists; elsewhere this is a no-op.
   await setNotificationChannelAsync(CHANNEL_ID, {
-    name: CHANNEL_NAME,
+    // Shown in Android's notification settings; updated in the current language on every call.
+    name: i18n.t('announcement.title'),
     importance: AndroidImportance.DEFAULT,
   });
 }

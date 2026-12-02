@@ -1,5 +1,6 @@
 import * as Notifications from 'expo-notifications';
 
+import { i18n } from '@/shared/i18n';
 import { logger } from '@/shared/lib';
 
 import { useAnnouncementStore } from './announcement-store';
@@ -26,7 +27,8 @@ function grant(isGranted: boolean) {
 
 let fetchSpy: jest.SpyInstance;
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('id');
   jest.clearAllMocks();
   config.env.push = PUSH;
   useAnnouncementStore.setState({ pushPrompt: 'unasked' });
@@ -51,7 +53,7 @@ describe('enablePush', () => {
 
     expect(notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
       'announcements',
-      expect.anything(),
+      expect.objectContaining({ name: 'Pengumuman' }),
     );
     expect(notifications.getExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: PUSH.projectId });
     expect(fetchSpy).toHaveBeenCalledWith(
