@@ -9,6 +9,11 @@ process.env.EXPO_PUBLIC_CHAIN_ID = '1912';
 delete process.env.EXPO_PUBLIC_GLITCHTIP_DSN;
 // Staking is off by default (D-99); a test that needs it turns it on itself.
 delete process.env.EXPO_PUBLIC_FEATURE_STAKING;
+// Announcements and push are off by default (D-101, D-102); their tests read their own config.
+delete process.env.EXPO_PUBLIC_ANNOUNCE_FEED_URL;
+delete process.env.EXPO_PUBLIC_ANNOUNCE_SIGNER;
+delete process.env.EXPO_PUBLIC_PUSH_TOKENS_URL;
+delete process.env.EXPO_PUBLIC_EAS_PROJECT_ID;
 
 jest.mock('@sentry/react-native', () => ({
   init: jest.fn(),
@@ -48,6 +53,19 @@ jest.mock('expo-local-authentication', () => ({
   hasHardwareAsync: jest.fn(async () => false),
   isEnrolledAsync: jest.fn(async () => false),
   authenticateAsync: jest.fn(async () => ({ success: false, error: 'not_available' })),
+}));
+
+// Native notifications are a stub: permission undetermined, no token, no tap (D-102).
+jest.mock('expo-notifications', () => ({
+  AndroidImportance: { DEFAULT: 5, HIGH: 6 },
+  setNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ status: 'undetermined', granted: false })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: 'denied', granted: false })),
+  getExpoPushTokenAsync: jest.fn(async () => ({ type: 'expo', data: 'ExponentPushToken[test]' })),
+  addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  getLastNotificationResponse: jest.fn(() => null),
+  clearLastNotificationResponse: jest.fn(),
+  setNotificationHandler: jest.fn(),
 }));
 
 setUpTests();

@@ -922,5 +922,30 @@
       "nothingSent": "Nothing was signed or sent, and your CMU has not moved.",
       "home": "Back to Home"
     }
+  },
+  "announcement": {
+    "title": "Announcement",
+    "types": {
+      "info": "Info",
+      "update": "Update",
+      "maintenance": "Maintenance",
+      "warning": "Warning"
+    },
+    "more_one": "+{{count}} more",
+    "more_other": "+{{count}} more",
+    "less": "Show less",
+    "dismiss": "Dismiss",
+    "openHint": "Opens the full announcement",
+    "loading": "Loading announcement…",
+    "unavailable": "This announcement is no longer available.",
+    "window": "Shown from {{start}} until {{end}}",
+    "openLink": "Open link",
+    "push": {
+      "title": "Get announcements as notifications",
+      "body": "Muvo will tell you about updates, maintenance and warnings. Only a notification token is sent, never wallet data.",
+      "enable": "Turn on",
+      "later": "Not now"
+    },
+    "checkClock": "Couldn't verify announcements. Check your phone's date and time."
   }
 }

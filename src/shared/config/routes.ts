@@ -42,6 +42,7 @@ export const ROUTES = {
   removeWallet: '/remove-wallet',
   txDetail: '/tx/[hash]',
   tokens: '/tokens',
+  announcement: '/announcement/[id]',
 } as const;
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

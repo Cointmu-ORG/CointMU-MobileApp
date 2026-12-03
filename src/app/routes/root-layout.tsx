@@ -13,15 +13,18 @@ import { initErrorReporting } from '@/shared/lib';
 import { useAppearanceStore } from '@/shared/model';
 import { ThemeRoot, useResolvedTheme, useTheme } from '@/shared/ui';
 
+import { useAnnouncementPolling } from '../model/use-announcement-polling';
 import { useAppReady } from '../model/use-app-ready';
 import { resolveEntryRoute } from '../model/resolve-entry-route';
 import { useApplyTheme } from '../model/use-apply-theme';
 import { useAutoLock } from '../model/use-auto-lock';
 import { useErrorReporting } from '../model/use-error-reporting';
+import { useNotificationTaps } from '../model/use-notification-taps';
 import { useTxPolling } from '../model/use-tx-polling';
 import { ErrorReportingNoticeGate } from './error-reporting-notice-gate';
 import { useSubScreenHeader } from './header-options';
 import { NavigationBreadcrumbs } from './navigation-breadcrumbs';
+import { PendingAnnouncementOpener } from './pending-announcement-opener';
 import { PrivacyCover } from './privacy-cover';
 import { holdNativeSplash, SplashHandoff } from './splash-handoff';
 
@@ -58,6 +61,7 @@ const SUB_SCREENS = [
   { name: 'about', titleKey: 'settings.about.title' },
   { name: 'tokens', titleKey: 'tokens.title' },
   { name: 'tx/[hash]', titleKey: 'history.detail.title' },
+  { name: 'announcement/[id]', titleKey: 'announcement.title' },
 ] as const;
 
 /**
@@ -171,12 +175,15 @@ function RootNavigator() {
 export function RootLayout() {
   const isReady = useAppReady();
   const status = useWalletStore((state) => state.status);
+  const isUnlocked = useSessionStore((state) => state.isUnlocked);
   const motion = useAppearanceStore((state) => state.motion);
   const theme = useResolvedTheme();
   useApplyTheme(theme);
   useAutoLock();
   useErrorReporting();
   useTxPolling(isReady && status === 'active');
+  useAnnouncementPolling(isReady && status === 'active' && isUnlocked);
+  useNotificationTaps();
 
   // The native splash stays up until bootstrap is done, so nothing unstyled ever shows.
   if (!isReady) return null;
@@ -187,6 +194,7 @@ export function RootLayout() {
           logs a dev warning on every mount. */}
       {motion === 'reduced' ? <ReducedMotionConfig mode={ReduceMotion.Always} /> : null}
       <RootNavigator />
+      <PendingAnnouncementOpener />
       <NavigationBreadcrumbs />
       <ErrorReportingNoticeGate />
       <PrivacyCover />

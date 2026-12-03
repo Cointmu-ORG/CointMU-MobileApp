@@ -922,5 +922,30 @@
       "nothingSent": "Tidak ada yang ditandatangani atau dikirim, dan CMU kamu tidak berpindah.",
       "home": "Kembali ke Beranda"
     }
+  },
+  "announcement": {
+    "title": "Pengumuman",
+    "types": {
+      "info": "Info",
+      "update": "Pembaruan",
+      "maintenance": "Pemeliharaan",
+      "warning": "Peringatan"
+    },
+    "more_one": "+{{count}} lainnya",
+    "more_other": "+{{count}} lainnya",
+    "less": "Tampilkan lebih sedikit",
+    "dismiss": "Tutup",
+    "openHint": "Membuka pengumuman lengkap",
+    "loading": "Memuat pengumuman…",
+    "unavailable": "Pengumuman ini sudah tidak tersedia.",
+    "window": "Ditampilkan dari {{start}} sampai {{end}}",
+    "openLink": "Buka tautan",
+    "push": {
+      "title": "Terima pengumuman sebagai notifikasi",
+      "body": "Muvo akan memberi tahu tentang pembaruan, pemeliharaan, dan peringatan. Hanya token notifikasi yang dikirim, tidak pernah data dompet.",
+      "enable": "Aktifkan",
+      "later": "Nanti saja"
+    },
+    "checkClock": "Pengumuman tidak dapat diverifikasi. Periksa tanggal dan jam di ponsel Anda."
   }
 }

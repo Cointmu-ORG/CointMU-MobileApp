@@ -76,13 +76,14 @@ app/                         # Expo Router routes ONLY. No logic.
   wallet-import.tsx          # another wallet; ?recover=<id> restores one unreadable wallet (D-78)
   remove-wallet.tsx          # ?walletId names the wallet; without it the only wallet, or a picker first (D-78, D-94)
   tx/[hash].tsx              # tx detail (local or scanned)
+  announcement/[id].tsx      # one announcement from the signed feed; opened from Home or a notification (D-101, D-102)
   lock.tsx
 src/
   app/        routes/ (navigator layouts + auth guard), model/ (bootstrap, auto-lock), styles/
   pages/      full-screen compositions, one slice per screen
-  widgets/    composite blocks (balance-card, asset-list, history-list, wallet-grid)
+  widgets/    composite blocks (balance-card, asset-list, history-list, wallet-grid, announcement-banner)
   features/   user actions (see below)
-  entities/   business objects (wallet, account, asset, network, transaction)
+  entities/   business objects (wallet, account, asset, network, transaction, announcement)
   shared/
     api/      rpc provider factory
     config/   env, constants
@@ -195,12 +196,16 @@ No indexer is assumed (Q-11). History covers every usable account at once (D-91)
 
 `shared/lib/diagnostics` is the only code that touches the Sentry SDK. It starts before the first screen when `EXPO_PUBLIC_GLITCHTIP_DSN` is set, and is a no-op otherwise. Reporting is opt-out (`muvo.error-reporting`): a one-time notice over the app after PIN setup, or on the next unlock for an existing install, explains what is sent; nothing is sent before it is acknowledged, and the switch in Settings > Privacy closes or restarts the SDK at once. Every event is rebuilt from an allowlist and every string scrubbed (phrases, 64-hex, addresses, PIN-like digits, URLs down to their host); breadcrumbs are only our logger's lines and route patterns. Reports wait in a capped AsyncStorage queue (30 reports, 512 KB, 30 days) until the GlitchTip server, which is LAN/ZeroTier only, is reachable. `logger.error` is the way to report: features never call the SDK. Expo Go reports JS errors; native crashes need a development or release build.
 
+## 10a. Announcements and push (D-101, D-102)
+
+Admin announcements come from the bot's signed feed (`entities/announcement`). The feed is verified against the build's signer address before it is read, filtered to mobile, the time window and the app version, and shown on Home by `widgets/announcement-banner` (three at most, warnings first, dismissible except warnings). Push goes through Expo Push and FCM: a one-time card asks first, the token is posted to the bot, and a tapped notification opens `/announcement/[id]` after unlock with the feed's own copy, never the push text. Everything is off in a build without its env vars.
+
 ## 11. Config
 
-Only non-secret values via `EXPO_PUBLIC_*`: `EXPO_PUBLIC_RPC_URLS` (comma-separated preset nodes), `EXPO_PUBLIC_CHAIN_ID`, the optional `EXPO_PUBLIC_EXPLORER_URL` (tx links appear only when it is set, Q-27) and the optional `EXPO_PUBLIC_GLITCHTIP_DSN` (error reporting is fully off without it, D-77) and the optional `EXPO_PUBLIC_FEATURE_STAKING` (exactly `true` turns on the staking screens for design review, D-99; never set in `.env.example`, CI or the release workflow). Anything in the app bundle is public. Never put API keys or credentials in the app.
+Only non-secret values via `EXPO_PUBLIC_*`: `EXPO_PUBLIC_RPC_URLS` (comma-separated preset nodes), `EXPO_PUBLIC_CHAIN_ID`, the optional `EXPO_PUBLIC_EXPLORER_URL` (tx links appear only when it is set, Q-27), the optional `EXPO_PUBLIC_ANNOUNCE_FEED_URL` and `EXPO_PUBLIC_ANNOUNCE_SIGNER` (announcements, D-101), the optional `EXPO_PUBLIC_PUSH_TOKENS_URL` and `EXPO_PUBLIC_EAS_PROJECT_ID` (push, D-102) and the optional `EXPO_PUBLIC_GLITCHTIP_DSN` (error reporting is fully off without it, D-77) and the optional `EXPO_PUBLIC_FEATURE_STAKING` (exactly `true` turns on the staking screens for design review, D-99; never set in `.env.example`, CI or the release workflow). Anything in the app bundle is public. Never put API keys or credentials in the app.
 
 Source maps (D-82): the `@sentry/react-native/expo` config plugin uploads them during a native build and `getSentryExpoConfig` in `metro.config.js` puts a debug id in every bundle. The upload reads `SENTRY_URL`, `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` from the build environment only; they are never `EXPO_PUBLIC_*` and never committed.
 
-Releases (D-85, D-86, D-87, D-97): pushing a `v*` tag (the bump script does) runs `.github/workflows/release.yml`, which prebuilds, builds a signed universal APK and publishes it with its SHA-256 in a GitHub Release; a manual run makes a preview APK as a workflow artifact. Three local config plugins in `plugins/` shape the generated Android project: `android-version` (versionCode from the semver core, versionName the full version), `android-signing` (a release signingConfig that reads the keystore from the build environment) and `android-network-security` (release builds are HTTPS-only except cleartext for the build-time node hosts, plus the GlitchTip certificate as a trust anchor for its own host). `android/` is never committed.
+Releases (D-85, D-86, D-87, D-97): pushing a `v*` tag (the bump script does) runs `.github/workflows/release.yml`, which prebuilds, builds a signed universal APK and publishes it with its SHA-256 in a GitHub Release; a manual run makes a preview APK as a workflow artifact. Four local config plugins in `plugins/` shape the generated Android project: `android-version` (versionCode from the semver core, versionName the full version), `android-signing` (a release signingConfig that reads the keystore from the build environment) and `android-network-security` (release builds are HTTPS-only except cleartext for the build-time node hosts, plus the GlitchTip certificate as a trust anchor for its own host) and `android-google-services` (FCM for push, from `GOOGLE_SERVICES_JSON_PATH`, D-102). `android/` is never committed.
 
 Build info (D-72, D-75): `scripts/generate-build-info.js` writes the untracked `build-info.json` (version, codename, commit, branch, dirty flag, build time, channel (`dev`, `ci`, `preview`, `release`), CI run) whenever Metro starts (`metro.config.js`), on install and in CI; Jest reads a fixture. `shared/config` reads it, and Settings > About shows and copies it. It holds nothing secret and nothing about the build machine.
