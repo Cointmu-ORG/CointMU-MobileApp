@@ -55,6 +55,8 @@ A run that failed before the release step can be re-run. A re-run never replaces
 | `EXPO_PUBLIC_ANNOUNCE_FEED_URL`, `EXPO_PUBLIC_ANNOUNCE_SIGNER` | no       | Announcement banner (D-101): the bot's https `GET /v1/announcements` and the address the bot logs as `signer` at start. Both or neither.                                                  |
 | `EXPO_PUBLIC_PUSH_TOKENS_URL`, `EXPO_PUBLIC_EAS_PROJECT_ID`    | no       | Push notifications (D-102), only with the feed: the bot's https `POST /v1/push-tokens` and the expo.dev project UUID. Both or neither.                                                    |
 
+The bot's feed and push token API are served on campus by the telemetry proxy, the same host and self-signed certificate as GlitchTip (D-103): `https://10.64.24.104/v1/announcements` and `https://10.64.24.104/v1/push-tokens`. A release build reaches them only with `GLITCHTIP_CERT_PEM` set, because that certificate is trusted for the DSN host only. iOS, Expo Go and debug builds have no trust anchor and show no banner.
+
 **Repository secrets:**
 
 | Secret                                                            | Required      | Value                                                                                                                                                            |
