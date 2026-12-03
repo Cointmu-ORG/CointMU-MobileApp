@@ -71,7 +71,7 @@ The bot's feed and push token API are served on campus by the telemetry proxy, t
 
 **Push notifications, one-time setup (D-102).** Expo Push sends to Android through Firebase Cloud Messaging, and needs these once, outside this repository:
 
-1. Create a project on expo.dev (`npx eas-cli@latest init` or the dashboard) and put its project ID in `EXPO_PUBLIC_EAS_PROJECT_ID`. Builds still run on GitHub, not on EAS; the project is only where Expo Push looks up credentials.
+1. Create a project on expo.dev (`npx eas-cli@latest init` or the dashboard) and put its project ID in `EXPO_PUBLIC_EAS_PROJECT_ID`. Builds still run on GitHub, not on EAS; the project is only where Expo Push looks up credentials. `eas init` also edits app.json (`owner`, `extra.eas.projectId` and fields resolved from the plugins): discard that change, the variable is the only copy of the ID (D-104).
 2. In the Firebase console, add an Android app `com.cointmu.muvo`. Download its `google-services.json` and store it base64-encoded as `GOOGLE_SERVICES_JSON_BASE64`.
 3. In Firebase, under Project settings > Service accounts, generate a private key. Upload it to expo.dev under Credentials > Android > FCM V1 service account key. Never commit that key: it can send pushes to every user.
 4. On expo.dev, turn on enhanced push security (Project settings > Push notifications) and give the bot its Expo access token (`EXPO_ACCESS_TOKEN`). Without it, anyone holding a push token can send any text to a user's lock screen.
